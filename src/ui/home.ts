@@ -12,6 +12,29 @@ import { major, progCard } from './progress';
 import { micBtn, status } from './common';
 
 let confirmDel: string | null = null;
+let confirmAll = false;
+
+// "Start over": delete every story in this browser and clear the pitch and
+// import boxes. Asks first, on the page itself (artifacts can't show confirm()).
+// Added Nov 28, 2026; the parity test leaves this block out (class "clearall").
+function clearAll(n: number) {
+  const word = n === 1 ? '1 story' : 'all ' + n + ' stories';
+  if (!confirmAll) return h('div', { class: 'clearall', style: 'border-top:1px solid #2A2A2A;padding-top:10px' },
+    h('button', { type: 'button', class: 'link grey small', onclick: () => { confirmAll = true; UI.note = ''; UI.err = ''; render(); } }, 'Start over: delete all stories'));
+  return h('div', { class: 'clearall chg', role: 'alert' },
+    h('div', { style: 'font-weight:600' }, 'Delete ' + word + '?'),
+    h('div', { class: 'small' }, 'They are removed from this browser for good. Undo can\'t bring them back. Back them up first if you might want them again.'),
+    h('div', { class: 'row' },
+      h('button', { type: 'button', class: 'btn', onclick: () => backup(DB.stories, 'Story-COP-backup-' + new Date().toISOString().slice(0, 10) + '.json') }, 'Back up first'),
+      h('button', { type: 'button', class: 'btn amber', onclick: () => {
+        Object.keys(DB.stories).forEach((id) => { delete DB.stories[id]; });
+        DB.current = null; saveDB();
+        UI.pTitle = ''; UI.pIdea = ''; UI.impTitle = ''; UI.impText = ''; UI.kick = null; UI.kAns = {}; UI.kOther = {}; UI.kFrame = null;
+        UI.opts = {}; UI.activeQ = null; UI.roll = null; UI.draft = ''; UI.err = '';
+        confirmAll = false; confirmDel = null; UI.note = 'Deleted ' + word + '. You\'re starting fresh.'; render();
+      } }, 'Delete ' + word),
+      h('button', { type: 'button', class: 'btn', onclick: () => { confirmAll = false; render(); } }, 'Cancel')));
+}
 
 export function home() {
   const stories = Object.values(DB.stories);
@@ -46,5 +69,6 @@ export function home() {
         h('button', { type: 'button', class: 'btn', disabled: !stories.length, onclick: () => backup(DB.stories, 'Story-COP-backup-' + new Date().toISOString().slice(0, 10) + '.json') }, 'Back up all stories'),
         h('label', { class: 'btn', style: 'display:inline-flex;align-items:center;cursor:pointer;position:relative' }, 'Restore from a backup', h('input', { type: 'file', accept: '.json', style: 'position:absolute;inset:0;opacity:0;cursor:pointer', onchange: (e) => { const f = e.target.files && e.target.files[0]; if (f) restoreFile(f); } }))),
       status(),
+      stories.length ? clearAll(stories.length) : null,
       h('div', null, h('button', { type: 'button', class: 'btn', onclick: () => { makeStory({ ...JSON.parse(JSON.stringify(SEED)), reviewed: { spine: true, movements: true, beats: true } }, 'Last Resort', 'Last Resort is loaded where we left it. The spine, movements and beats are reviewed, so you\'re on step 4: the open questions. Pick one in the middle to work on it, or roll the dice on all of them.'); UI.view = 'cop'; UI.zoom = 'questions'; UI.opts = {}; UI.activeQ = null; render(); } }, 'Load Last Resort (sample)'))));
 }

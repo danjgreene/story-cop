@@ -36,7 +36,14 @@ function type(w: World, id: string, value: string) {
   el.dispatchEvent(new w.doc.defaultView.Event('input'));
   el.dispatchEvent(new w.doc.defaultView.Event('change'));
 }
-const html = (w: World) => w.doc.getElementById('app').innerHTML;
+// Deliberate additions since the prototype, left out of the comparison:
+// - .clearall: "Start over: delete all stories" on the home screen (Nov 28, 2026; tested in tests/clear-all.test.ts)
+const ADDED = '.clearall';
+const html = (w: World) => {
+  const app = w.doc.getElementById('app').cloneNode(true) as HTMLElement;
+  app.querySelectorAll(ADDED).forEach((el) => el.remove());
+  return app.innerHTML;
+};
 
 let proto: Prototype;
 let P: World;
