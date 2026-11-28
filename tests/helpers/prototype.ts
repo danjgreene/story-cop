@@ -42,8 +42,9 @@ export interface Prototype {
   ev: (code: string) => any;
 }
 
-export function loadPrototype(opts: { claude?: FakeClaude; storage?: string; seed?: number } = {}): Prototype {
-  const html = readFileSync(PROTOTYPE_PATH, 'utf8');
+// Loads the prototype, or any other single-file page (opts.path), e.g. the built artifact.
+export function loadPrototype(opts: { claude?: FakeClaude; storage?: string; seed?: number; path?: string } = {}): Prototype {
+  const html = readFileSync(opts.path || PROTOTYPE_PATH, 'utf8');
   const dom = new JSDOM(html, {
     url: 'http://localhost/',
     runScripts: 'dangerously',

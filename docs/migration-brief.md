@@ -8,8 +8,8 @@
 
 ## Decisions already made
 - **Claude only.** In Dan's testing it beats the other models, and the prompts are tuned for it. There is no multi-provider layer, but all AI access stays behind one module so that remains possible later.
-- **Bring your own key.** Users paste an Anthropic API key from the Anthropic Console. A Claude subscription does not include API access; the settings screen and README must say so plainly. A hosted or paid version (our own server, accounts, billing) can come later.
-- **Web app first, then a desktop app with Tauri,** so keys live in the operating system's secure storage and projects are real files on disk.
+- **Personal use, through Dan's own Claude account (decided Nov 28, 2026).** The app isn't being published for now, so there is no API key. It runs as a private Claude artifact built from `src/` (`npm run build:artifact`), using the artifact's `sample`, `dictation` and `downloads` capabilities, at https://claude.ai/artifact/GSfEriQAsz24frpFg9J7g2. Run locally it works except for the AI. A bring-your-own-key version was built and removed; it's in Git at commit `a399999` if the app is ever published.
+- ~~Bring your own key~~ and ~~a desktop app with Tauri~~ are on hold until the app is shared with other people.
 
 ## Suggested stack
 - Vite + TypeScript. Keep the current DOM approach, or move the UI to Preact or React if that's clearly worth it. The UI is about 15 render functions.
@@ -46,9 +46,9 @@
 ## Porting plan
 1. **Repo setup (done).** The prototype is committed unchanged as `prototype/index.html`, with a README, CLAUDE.md and these docs.
 2. **Scaffold (done, Nov 25, 2026).** Vite + TypeScript, the code moved into the modules above **without changing behavior**. Golden-file tests protect the exporters, and a parity test drives the prototype and the new app side by side, checking every screen, prompt and saved file. The UI stays plain DOM (`h()`), as in the prototype; a framework can come later if clearly worth it. Inline task prompts are now functions in `src/ai/prompts.ts` that return the same text.
-3. **Claude client and Settings screen (done, Nov 25, 2026).** `@anthropic-ai/sdk` with streaming into the progress meter; Settings to paste a key, test it (model lookups, free) and pick a model and effort per tier; plain-English errors (bad key, rate limit, unknown model, no credit, busy, offline, refusal, cut off); server-side fallback on Opus/Sonnet. The key is stored apart from the stories (never in backups or exports). Inside Claude the artifact path is unchanged (the parity test still covers it); outside Claude, exports are browser downloads. Prompts are still sent as one user message, word for word; moving `EDITOR` into a cached system prompt would cut cost but changes the request shape, so it waits for the quality check (phase 6).
+3. **Run on Dan's Claude account (done, Nov 28, 2026).** Instead of an API key: `npm run build:artifact` packages `src/` as one file, published as a private artifact. `tests/artifact.test.ts` runs that built file next to the prototype. Locally, exports are browser downloads. (The API key client and Settings screen, built Nov 25, were removed; see Decisions.)
 4. **Storage:** move to IndexedDB and import the artifact's JSON backups (keep the `{app:'storycop', v:1, stories}` format), so Dan's existing stories carry over.
-5. **Tauri desktop build:** keychain storage for the API key, `.storycop` project files with Open, Save and Recent, native save dialogs for exports, and speech.
+5. **Tauri desktop build (on hold):** keychain storage for the API key, `.storycop` project files with Open, Save and Recent, native save dialogs for exports, and speech. Only needed if the app is shared.
 6. **Quality checks:** a small regression script that runs kickoff, build and a roll on the Last Resort seed and one thin logline, then checks the JSON shape and timing. Run it whenever prompts change.
 7. **Releases:** GitHub Actions builds installers for Mac and Windows from tagged releases.
 

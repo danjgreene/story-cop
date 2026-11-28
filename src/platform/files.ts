@@ -1,6 +1,5 @@
 // Saving files and copying text. Inside Claude this uses the artifact's
-// 'downloads' capability; in a plain browser it's a normal download.
-// The desktop save dialog comes in phase 5.
+// 'downloads' capability; run locally in a browser it's a normal download.
 import { use, inClaude } from './claude';
 import { UI } from '../ui/state';
 import { render } from '../ui/refresh';
