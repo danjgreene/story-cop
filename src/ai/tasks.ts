@@ -121,13 +121,16 @@ export function importScript() {
   DB.current = null; saveDB();
   run('Reading your script…', async () => {
     const j = await ask(importPrompt(title, txt, cut), SCH.imp, 'complex');
-    const st = makeStory(j, title, 'I\'ve read ' + title + '.\n\n' + (j.diagnosis || '') + '\n\nI mapped it into the steps across the top. Spine, Movements and Beats show the story as it stands now. The Questions step holds the biggest problems I see. Your pages are under step 6, split by movement.');
+    // Only a screenplay (2+ scene headings) becomes pages. A treatment, outline or
+    // summary feeds the spine, movements and beats, and Pages starts empty (Dec 8, 2026).
+    const isScript = (txt.match(/^(?:\.(?!\.)|(?:INT|EXT|EST|INT\.?\/EXT|I\/E)[.\s]).*$/gim) || []).length >= 2;
+    const st = makeStory(j, title, 'I\'ve read ' + title + '.\n\n' + (j.diagnosis || '') + '\n\nI mapped it into the steps across the top. Spine, Movements and Beats show the story as it stands now. The Questions step holds the biggest problems I see. ' + (isScript ? 'Your pages are under step 6, split by movement.' : 'This isn\'t in screenplay form, so step 6 (Pages) starts empty: write each movement there when you\'re ready.'));
     const starts = (j.movementStarts || []).map((s) => String(s || '').trim()); const idx = []; let from = 0;
-    starts.forEach((s) => { const p = s ? txt.indexOf(s, from) : -1; idx.push(p); if (p >= 0) from = p + 1; });
-    if (idx.length === st.movements.length && idx.every((p) => p >= 0)) idx.forEach((p, k) => { st.pages[k + 1] = txt.slice(k === 0 ? 0 : p, k + 1 < idx.length ? idx[k + 1] : txt.length).trim(); });
+    if (isScript) starts.forEach((s) => { const p = s ? txt.indexOf(s, from) : -1; idx.push(p); if (p >= 0) from = p + 1; });
+    if (!isScript) { /* Pages stays empty */ } else if (idx.length === st.movements.length && idx.every((p) => p >= 0)) idx.forEach((p, k) => { st.pages[k + 1] = txt.slice(k === 0 ? 0 : p, k + 1 < idx.length ? idx[k + 1] : txt.length).trim(); });
     else st.pages[1] = txt;
     const re = /^(?:\.(?!\.)|(?:INT|EXT|EST|INT\.?\/EXT|I\/E)[.\s]).*$/gim; let mm;
-    while ((mm = re.exec(txt))) { let m = 1; idx.forEach((p, k) => { if (p >= 0 && mm.index >= p) m = k + 1; }); st.scenes.push({ n: st.scenes.length + 1, m, slug: mm[0].replace(/^\./, '').trim().toUpperCase(), does: '' }); }
+    while (isScript && (mm = re.exec(txt))) { let m = 1; idx.forEach((p, k) => { if (p >= 0 && mm.index >= p) m = k + 1; }); st.scenes.push({ n: st.scenes.length + 1, m, slug: mm[0].replace(/^\./, '').trim().toUpperCase(), does: '' }); }
     st.frame = normFrame(j.frame, st); st.runtime = st.frame.runtime; st.imported = true; st.reviewed = {}; saveDB(); UI.view = 'cop'; UI.zoom = 'questions'; UI.opts = {}; UI.activeQ = null; UI.impText = ''; UI.impTitle = '';
   }, PROG.imp, reopen(prev));
 }

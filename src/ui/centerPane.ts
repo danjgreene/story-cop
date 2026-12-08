@@ -45,6 +45,14 @@ function nextCard(st: Story) {
   if (m < t) return card('Movement ' + m + ' is written.', B2('Rewrite', () => writePages(m)), B2('Next: movement ' + (m + 1) + ' →', () => { UI.pageM = m + 1; go('pages'); }, 'amber'));
   return card('That\'s the whole draft. Export it, package it for another AI, or keep giving notes.', B2('Rewrite this movement', () => writePages(m)), B2('Export & save →', () => { UI.exportOpen = true; render(); const c = document.querySelector('.center'); if (c) c.scrollTop = 0; }, 'amber'));
 }
+// "Clear these pages" (Dec 8, 2026): empties one movement's pages after a check.
+// Undo brings them back.
+function clearPagesRow(m: number) {
+  if (UI.clearPages !== m) return h('div', { class: 'row clearpages' }, h('button', { type: 'button', class: 'link grey small', disabled: !!UI.busy, onclick: () => { UI.clearPages = m; render(); } }, 'Clear these pages'));
+  return h('div', { class: 'card clearpages', style: 'display:flex;flex-direction:column;gap:8px' }, h('div', null, 'Clear the pages for movement ' + m + '? The movement goes back to "Write pages". You can Undo this.'),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn amber', onclick: () => { UI.clearPages = undefined; mutate('Cleared pages: movement ' + m, (s) => { delete s.pages[m]; }); } }, 'Clear pages'),
+      h('button', { type: 'button', class: 'btn', onclick: () => { UI.clearPages = undefined; render(); } }, 'Cancel')));
+}
 const HINT = {
   spine: ['Step 1 of 6 · Spine. ', 'The core of your movie: what your hero wants, what they really need, and what the story is arguing. Everything else is built from this, so get it right first.'],
   movements: ['Step 2 of 6 · Movements. ', 'The movie in big blocks, with run times and what the audience should feel in each one.'],
@@ -71,7 +79,7 @@ export function centerPane(st: Story) {
   else if (UI.zoom === 'scenes') body = st.scenes.length ? st.movements.map((m, i) => h('div', null, h('div', { style: 'font-weight:600;margin:8px 0 4px' }, (i + 1) + '. ' + m.title), st.scenes.filter((s) => Number(s.m) === i + 1).map((s) => h('div', { class: 'beat' }, h('span', { class: 'n' }, s.n), h('span', null, h('b', { style: 'font-weight:600' }, s.slug), s.does ? ' · ' + s.does : '')))))
     : null;
   else body = [h('div', { class: 'row' }, h('span', { class: 'small muted' }, 'Movement:'), st.movements.map((m, i) => h('button', { type: 'button', class: 'btn' + (UI.pageM === i + 1 ? ' amber' : ''), onclick: () => { UI.pageM = i + 1; render(); } }, (i + 1) + '. ' + m.title + (st.pages[i + 1] ? ' ✓' : '')))),
-    st.pages[UI.pageM] ? screenplayView(st.pages[UI.pageM]) : (st.scenes.length ? null : h('div', { class: 'small muted' }, 'Tip: build the scene list (step 5) first for tighter pages. You can also write straight from the beats.'))];
+    st.pages[UI.pageM] ? [clearPagesRow(UI.pageM), screenplayView(st.pages[UI.pageM])] : (st.scenes.length ? null : h('div', { class: 'small muted' }, 'Tip: build the scene list (step 5) first for tighter pages. You can also write straight from the beats.'))];
   const hint = HINT[UI.zoom];
   return h('main', { class: 'pane center' }, UI.exportOpen ? exportPanel(st) : null, UI.frameOpen ? framePanel(st) : null, stepper,
     major() ? progCard() : null,

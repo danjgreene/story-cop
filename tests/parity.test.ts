@@ -38,9 +38,10 @@ function type(w: World, id: string, value: string) {
 }
 // Deliberate additions since the prototype, left out of the comparison:
 // - .clearall: "Start over: delete all stories" on the home screen (Nov 28, 2026; tested in tests/clear-all.test.ts)
+// - .clearpages: "Clear these pages" on a written movement (Dec 8, 2026; tests/import-pages.test.ts)
 // - .confirmnew: "is open, this makes a new story" check before a pitch or import (Dec 8, 2026; tests/safeguards.test.ts)
 // - .stopjob: the Stop button on running AI jobs (Dec 8, 2026; tests/safeguards.test.ts)
-const ADDED = '.clearall, .confirmnew, .stopjob';
+const ADDED = '.clearall, .confirmnew, .stopjob, .clearpages';
 const html = (w: World) => {
   const app = w.doc.getElementById('app').cloneNode(true) as HTMLElement;
   app.querySelectorAll(ADDED).forEach((el) => el.remove());
