@@ -15,7 +15,9 @@ async function settle() { for (let i = 0; i < 8; i++) await tick(); }
 
 interface W { p: Prototype; c: FakeClaude }
 let A: W, B: W; // A = original prototype, B = built artifact
-const app = (w: W) => w.p.win.document.getElementById('app').innerHTML;
+// Deliberate additions since the prototype (listed in tests/parity.test.ts) are left out.
+const ADDED = '.clearall, .confirmnew, .stopjob, .clearpages, .rename';
+const app = (w: W) => { const el = w.p.win.document.getElementById('app').cloneNode(true) as HTMLElement; el.querySelectorAll(ADDED).forEach((x) => x.remove()); return el.innerHTML; };
 function click(w: W, match: string | RegExp) {
   const els = [...w.p.win.document.querySelectorAll('button')] as any[];
   const b = els.find((x) => { const t = x.textContent.trim(); return typeof match === 'string' ? t === match : match.test(t); });
