@@ -11,14 +11,19 @@ import { speech } from '../platform/speech';
 import { ask, run } from './client';
 import { SCH, kickPrompt, kickAnswers, buildPrompt, chatPrompt, optionsPrompt, rollPrompt, zoomOutPrompt, scenesPrompt, pagesPrompt, importPrompt, structurePrompt } from './prompts';
 
+// A new pitch or import closes the open story first (so it isn't sent to Claude
+// with the new one). If the job fails or is stopped, this reopens it.
+const reopen = (prev: string | null) => () => { if (!DB.current && prev && DB.stories[prev]) { DB.current = prev; saveDB(); } };
+
 export function startKick() {
   const title = UI.pTitle.trim(), idea = UI.pIdea.trim(); if (!idea && !title) return;
+  const prev = DB.current;
   DB.current = null; saveDB();
   run('Reading your pitch…', async () => {
     const j = await ask(kickPrompt(title, idea), SCH.kick, 'default');
     UI.kFrame = normFrame(j.frame);
     UI.kick = { title, idea, read: j.read || '', questions: (j.questions || []).slice(0, 4) }; UI.kAns = {}; UI.kOther = {}; UI.view = 'kick';
-  }, PROG.kick);
+  }, PROG.kick, reopen(prev));
 }
 export function buildFromKick() {
   const k = UI.kick;
@@ -112,6 +117,7 @@ export function importScript() {
   let txt = UI.impText.replace(/\r/g, '').trim(); if (!txt) return;
   if (/^title:/i.test(txt)) { const k = txt.search(/\n\s*\n/); if (k > 0) txt = txt.slice(k).trim(); }
   const title = UI.impTitle.trim() || 'Imported script'; const MAX = 220000; const cut = txt.length > MAX; if (cut) txt = txt.slice(0, MAX);
+  const prev = DB.current;
   DB.current = null; saveDB();
   run('Reading your script…', async () => {
     const j = await ask(importPrompt(title, txt, cut), SCH.imp, 'complex');
@@ -123,7 +129,7 @@ export function importScript() {
     const re = /^(?:\.(?!\.)|(?:INT|EXT|EST|INT\.?\/EXT|I\/E)[.\s]).*$/gim; let mm;
     while ((mm = re.exec(txt))) { let m = 1; idx.forEach((p, k) => { if (p >= 0 && mm.index >= p) m = k + 1; }); st.scenes.push({ n: st.scenes.length + 1, m, slug: mm[0].replace(/^\./, '').trim().toUpperCase(), does: '' }); }
     st.frame = normFrame(j.frame, st); st.runtime = st.frame.runtime; st.imported = true; st.reviewed = {}; saveDB(); UI.view = 'cop'; UI.zoom = 'questions'; UI.opts = {}; UI.activeQ = null; UI.impText = ''; UI.impTitle = '';
-  }, PROG.imp);
+  }, PROG.imp, reopen(prev));
 }
 export function checkStructure(model: string) {
   const M = MODELS[model]; if (!M || !M.beats.length) return;

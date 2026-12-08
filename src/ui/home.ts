@@ -13,6 +13,26 @@ import { micBtn, status } from './common';
 
 let confirmDel: string | null = null;
 let confirmAll = false;
+let confirmNew: 'pitch' | 'import' | null = null;
+
+// Safeguard (added Dec 8, 2026): with a story open, a new pitch or an import
+// first says that it makes a NEW story and the open one stays as it is.
+// The parity test leaves this box out of its comparison (class "confirmnew").
+function guard(kind: 'pitch' | 'import', go: () => void) {
+  const open = DB.current && DB.stories[DB.current];
+  const empty = kind === 'import' ? !UI.impText.trim() : !UI.pIdea.trim() && !UI.pTitle.trim();
+  if (!open || empty) { confirmNew = null; go(); return; }
+  confirmNew = kind; render();
+}
+function confirmBox(kind: 'pitch' | 'import', go: () => void) {
+  const name = (DB.stories[DB.current] || {} as any).title || 'your story';
+  return h('div', { class: 'confirmnew chg', role: 'alert' },
+    h('div', { style: 'font-weight:600' }, '“' + name + '” is open.'),
+    h('div', { class: 'small' }, (kind === 'import' ? 'Bringing in this script' : 'Developing this idea') + ' makes a new, separate story. “' + name + '” stays in Your stories exactly as it is. You can stop the job while it runs.'),
+    h('div', { class: 'row' },
+      h('button', { type: 'button', class: 'btn amber', onclick: () => { confirmNew = null; go(); } }, kind === 'import' ? 'Bring it in as a new story' : 'Start a new story'),
+      h('button', { type: 'button', class: 'btn', onclick: () => { confirmNew = null; render(); } }, 'Cancel')));
+}
 
 // "Start over": delete every story in this browser and clear the pitch and
 // import boxes. Asks first, on the page itself (artifacts can't show confirm()).
@@ -47,7 +67,8 @@ export function home() {
       h('label', { for: 'pi', class: 'small muted' }, 'The idea: as rough or as detailed as you have it'),
       h('div', { class: 'row', style: 'align-items:flex-start;flex-wrap:nowrap' }, h('textarea', { id: 'pi', placeholder: 'Pitch it like you would across a table…', oninput: (e) => { UI.pIdea = e.target.value; } }, UI.pIdea), micBtn('pi')),
       h('div', { class: 'muted small' }, 'Next: I\'ll ask you about four questions that shape the movie, then draft the spine, movements and beats.'),
-      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn amber', disabled: !!UI.busy, onclick: startKick }, 'Start developing'), status())),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn amber', disabled: !!UI.busy, onclick: () => guard('pitch', startKick) }, 'Start developing'), status()),
+      confirmNew === 'pitch' ? confirmBox('pitch', startKick) : null),
     major() ? progCard() : null,
     h('div', { class: 'card', style: 'display:flex;flex-direction:column;gap:10px' },
       h('div', { class: 'label' }, 'Bring in an existing script'),
@@ -58,7 +79,8 @@ export function home() {
       h('input', { id: 'impt', value: UI.impTitle, placeholder: 'Script title', oninput: (e) => { UI.impTitle = e.target.value; } }),
       h('label', { for: 'impx', class: 'small muted' }, 'Or paste the script' + (UI.impText ? ' (' + Math.round(UI.impText.length / 1000) + 'k characters loaded)' : '')),
       h('textarea', { id: 'impx', placeholder: 'INT. SOMEWHERE - NIGHT…', style: 'min-height:120px;font-family:Courier Prime,Courier,monospace', oninput: (e) => { UI.impText = e.target.value; } }, UI.impText),
-      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn amber', disabled: !!UI.busy, onclick: importScript }, 'Analyze and bring it in'), h('span', { class: 'small muted' }, 'A feature script takes a couple of minutes.'))),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn amber', disabled: !!UI.busy, onclick: () => guard('import', importScript) }, 'Analyze and bring it in'), h('span', { class: 'small muted' }, 'A feature script takes a couple of minutes.')),
+      confirmNew === 'import' ? confirmBox('import', importScript) : null),
     h('div', { class: 'card', style: 'display:flex;flex-direction:column;gap:8px' },
       h('div', { class: 'label' }, 'Your stories'),
       stories.length ? stories.map((s) => h('div', { class: 'row li', style: 'justify-content:space-between' },

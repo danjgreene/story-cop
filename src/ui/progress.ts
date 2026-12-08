@@ -2,6 +2,7 @@
 // answer: sections ticked off as their JSON keys appear, scenes counted.
 import { UI } from './state';
 import { h } from './dom';
+import { stopJob } from '../ai/client';
 
 export const PROG = {
   kick: { steps: [['Reading your pitch', ''], ['Finding what drives the movie', '"read"'], ['Sketching the story frame', '"frame"'], ['Writing your questions', '"questions"']], est: 30 },
@@ -36,6 +37,7 @@ export function progCard() {
     h('div', { style: 'font-weight:600;font-size:16px' }, UI.busy),
     h('div', { class: 'bar' }, h('div', { class: 'fill', id: 'pfill', style: 'width:' + Math.round(s.pct * 100) + '%' })),
     P.steps ? h('ol', { class: 'ps' }, P.steps.map((x, i) => h('li', { id: 'ps' + i, class: i < s.stage ? 'done' : i === s.stage ? 'now' : '' }, x[0]))) : null,
-    h('div', { class: 'small muted', id: 'pmeta' }, s.meta));
+    h('div', { class: 'row stopjob', style: 'justify-content:space-between' }, h('div', { class: 'small muted', id: 'pmeta' }, s.meta),
+      h('button', { type: 'button', class: 'btn', onclick: stopJob }, 'Stop')));
 }
 export const major = () => UI.prog && !UI.prog.minor;

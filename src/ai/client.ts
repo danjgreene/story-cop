@@ -34,16 +34,26 @@ export async function ask(task: string, schema: string, tier?: string, raw?: boo
   const s = await sampleP; if (!s) throw { code: 'unavailable' };
   const st = cur();
   const prompt = fullPrompt(task, schema, raw, st);
-  const r = await s(prompt, { modelTier: tier || 'default', cache: false, onText: ({ text }) => { UI.progText = text || ''; updateProg(); } });
+  const opts: any = { modelTier: tier || 'default', cache: false, onText: ({ text }) => { UI.progText = text || ''; updateProg(); } };
+  if (job) opts.signal = job.signal;
+  const r = await s(prompt, opts);
   return raw ? String(r.text || '') : parseJ(r.text);
 }
 
+// Stop: cancels the AI job that's running. The story only changes after
+// Claude's answer arrives, so a stopped job changes nothing.
+let job: AbortController | null = null;
+export function stopJob() { if (job) job.abort(); }
+
 let progTimer: any = null;
-export async function run(label: string, fn: () => Promise<void>, prog?: any) {
-  if (UI.busy) return; UI.busy = label; UI.err = ''; UI.prog = { ...(prog || { minor: true }), start: Date.now() }; UI.progText = ''; render();
+// onFail runs if the job fails or is stopped (e.g. to reopen the story that was open before).
+export async function run(label: string, fn: () => Promise<void>, prog?: any, onFail?: () => void) {
+  if (UI.busy) return; UI.busy = label; UI.err = ''; UI.prog = { ...(prog || { minor: true }), start: Date.now() }; UI.progText = ''; job = new AbortController(); render();
   progTimer = setInterval(updateProg, 1000);
   try { await fn(); } catch (e) {
-    UI.err = e && e.code === 'not_granted' ? 'Claude access wasn\'t granted for this page.' : e && e.code === 'rate_limited' ? 'Rate limited. Give it a minute, then try again.' : e && e.code === 'unavailable' ? 'Claude isn\'t available in this view. Open this page inside Claude to use the AI.' : (e && e.message) || 'Something went wrong. Try again.';
+    if (onFail) onFail();
+    if (e && e.code === 'cancelled') UI.note = 'Stopped. Your story wasn\'t changed.';
+    else UI.err = e && e.code === 'not_granted' ? 'Claude access wasn\'t granted for this page.' : e && e.code === 'rate_limited' ? 'Rate limited. Give it a minute, then try again.' : e && e.code === 'unavailable' ? 'Claude isn\'t available in this view. Open this page inside Claude to use the AI.' : (e && e.message) || 'Something went wrong. Try again.';
   }
-  clearInterval(progTimer); UI.busy = ''; UI.prog = null; render();
+  clearInterval(progTimer); job = null; UI.busy = ''; UI.prog = null; render();
 }

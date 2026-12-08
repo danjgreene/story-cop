@@ -38,10 +38,12 @@ beforeAll(async () => {
 afterAll(() => { A?.p.win.close(); B?.p.win.close(); });
 
 describe('the built artifact file', () => {
-  it('is page content only, titled Story COP, with no API key code', () => {
+  it('is one complete page, titled Story COP, with no API key code', () => {
     const html = readFileSync(BUILT, 'utf8');
-    expect(html.startsWith('<title>Story COP</title>')).toBe(true);
-    expect(html).not.toMatch(/<html|<body|<!doctype/i);
+    expect(html.startsWith('<!DOCTYPE html>')).toBe(true);
+    expect(html).toContain('<title>Story COP</title>');
+    expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">');
+    expect(html).toMatch(/<meta name="claude:search" content="[^"]{100,600}">/);
     expect(html).not.toMatch(/api\.anthropic\.com|apiKey|x-api-key/);
   });
 
