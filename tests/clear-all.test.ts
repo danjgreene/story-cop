@@ -34,9 +34,9 @@ describe('Start over', () => {
 
   it('asks first, and Cancel keeps everything', async () => {
     click('Load Last Resort (sample)'); await settle();
-    click('‹ Stories'); await settle();
+    click('‹ Library'); await settle();
     click('Load Last Resort (sample)'); await settle();
-    click('‹ Stories'); await settle();
+    click('‹ Library'); await settle();
     expect(Object.keys(stored()).length).toBe(2);
     click('Start over: delete all stories'); await settle();
     expect(text()).toContain('Delete all 2 stories?');
@@ -51,7 +51,7 @@ describe('Start over', () => {
     click('Start over: delete all stories'); await settle();
     click('Delete all 2 stories'); await settle();
     expect(stored()).toEqual({});
-    expect(text()).toContain('None yet.');
+    expect(text()).toContain('No stories yet.');
     expect(text()).toContain('Deleted all 2 stories. You\'re starting fresh.');
     expect((document.getElementById('pt') as HTMLInputElement).value).toBe('');
     expect((document.getElementById('pi') as HTMLTextAreaElement).value).toBe('');

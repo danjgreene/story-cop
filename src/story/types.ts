@@ -27,12 +27,25 @@ export interface ChatMessage {
   by?: string;
   affects?: string;
   changes?: Change[];
+  // The stage it was sent from (Dec 8, 2026). Older messages have none and show everywhere.
+  stage?: string;
+  // Files attached to the message: name and text (Dec 8, 2026).
+  files?: { name: string; text: string }[];
+  // Sent from a revise box's "What do you think?" (Dec 8, 2026).
+  take?: 'script' | 'pages';
+  kind?: 'selection' | 'scene' | 'all';
+  m?: number;
+  // The Editor's proposed script changes, and whether they were made (Dec 8, 2026).
+  plan?: { title: string; detail: string; scenes: number[]; on: boolean }[];
+  planDone?: boolean;
+  planResult?: { accepted: number; of: number };
+  at?: number; // when it was said (Dec 9, 2026)
 }
 
 export interface StructItem { beat: string; n: number | null; status: string; note: string }
 export interface StructCheck { model: string; summary: string; stale: boolean; items: StructItem[] }
 
-export interface HistoryEntry { label: string; data: any }
+export interface HistoryEntry { label: string; data: any; at?: number } // at: when (Dec 8, 2026)
 
 export interface Story {
   id: string;
@@ -56,6 +69,12 @@ export interface Story {
   seenGuide: boolean;
   frame: Frame | null;
   author?: string;
+  // Stage 7 (Dec 8, 2026): the whole screenplay as Fountain text. Once it exists,
+  // it is the master copy and stages 1–6 are reference only.
+  script?: string;
+  created?: number; // when the story was made (Dec 8, 2026)
+  // A script revision waiting for the writer's accept or reject (Dec 8, 2026).
+  revision?: import('./revision').Revision;
   imported?: boolean;
   scenesStale?: boolean;
   structCheck?: StructCheck;

@@ -68,7 +68,7 @@ describe('importing a summary (not a screenplay)', () => {
 
 describe('importing a screenplay', () => {
   it('still puts the pages under each movement', async () => {
-    click('‹ Stories'); await settle();
+    click('‹ Library'); await settle();
     type('impt', 'The Revisionist'); type('impx', SCRIPT);
     click('Analyze and bring it in'); await settle();
     click('Bring it in as a new story'); await settle();

@@ -74,3 +74,99 @@ export const importPrompt = (title: string, txt: string, cut: boolean) =>
 
 export const structurePrompt = (M: { label: string; beats: string[] }) =>
   `Check the beat sheet against the ${M.label} structure. Its beats, with their typical place in the runtime:\n${M.beats.map((b) => '- ' + b).join('\n')}\nFor each model beat, give the number of the story beat that serves it ("n", or null if none), and a status: "ok" (present and well placed), "early", "late", "weak" (present but doesn't do the job), or "missing". Judge timing from the movements' minute ranges. "note": one plain, specific sentence. This is a lens, not a rulebook: if the story deliberately breaks the model and it works, mark it "ok" and say why.\n"summary": 2-3 honest sentences on whether the structure holds, and the one fix that matters most.`;
+
+// ---------- reading and revising pages (Dec 8, 2026) ----------
+// Added on purpose: the editor now sees the pages the writer has open, and the
+// writer can have a movement's pages revised from a note.
+const FOUNTAIN_RULES = `Write in strict Fountain plain text, standard screenplay format: each scene heading in caps on its own line (INT./EXT. LOCATION - DAY/NIGHT) with a blank line before it; action in present tense, only what the camera sees and hears; each speaking character's name in CAPS on its own line with a blank line before it, then any parenthetical on its own line in (parentheses), then the dialogue on the line(s) directly below with NO blank line in between; transitions like CUT TO: in caps on their own line. Never put dialogue on the same line as the name. No markdown, bold, asterisks or scene numbers.`;
+
+export const pagesContext = (m: number, mv: Movement, text: string) =>
+  `
+
+The writer is reading the screenplay pages for movement ${m}, "${mv.title}", shown below. Notes about dialogue, action, scenes or wording are about these pages: quote the lines you mean and be specific. If they want the pages changed, say exactly what you'd change; they can then press "Revise these pages" under the pages (for example with the note "Do what we discussed"). Page edits are never canon "changes".
+
+PAGES (movement ${m}):
+${text}`;
+
+export const revisePrompt = (m: number, mv: Movement, note: string, text: string) =>
+  `Revise the screenplay pages for movement ${m}, "${mv.title}" (${mv.time} min), following the writer's note.
+WRITER'S NOTE: ${note}
+If the note refers to the conversation ("what we discussed"), use recentConversation for what was agreed. Change only what the note asks for and what it directly requires; keep every other scene and line as it is, word for word. ${FOUNTAIN_RULES} Honor LOCKED canon; keep OPEN questions unresolved. Return ONLY the complete revised Fountain text for the whole movement.
+
+CURRENT PAGES:
+${text}`;
+
+// ---------- the script: reading it and revising it (Dec 8, 2026) ----------
+// Added on purpose for stage 7 (docs/ux-plan.md, steps 5–6). The editor sees
+// where the writer is in the script, and revisions come back as separate edits
+// that the writer accepts or rejects one by one, never as a rewritten script.
+export const scriptContext = (where: string, text: string, selection: string) =>
+  `
+
+The writer is working in the finished screenplay (stage 7: the script is now the master copy; stages 1–6 are reference). They are at ${where}, shown below. Notes about dialogue, action, scenes or wording are about the script: quote the lines you mean and be specific. If they want the script changed, propose the changes in "plan" (below); once they press "Make these changes", they come back as tracked changes they accept or reject.${selection ? `
+
+SELECTED TEXT:
+${selection}` : ''}
+
+SCRIPT (${where}):
+${text}`;
+
+export const SCRIPT_EDITS = '{"summary":"","edits":[{"find":"","replace":"","why":""}]}';
+
+export const scriptRevisePrompt = (note: string, where: string, text: string) =>
+  `Revise the screenplay following the writer's note. You are editing ${where}, shown below as PASSAGE.
+WRITER'S NOTE: ${note}
+If the note refers to the conversation ("what we discussed"), use recentConversation for what was agreed. Change only what the note asks for and what it directly requires; leave everything else exactly as it is.
+Return your changes as separate edits, not a rewritten passage. For each edit:
+- "find": an exact, contiguous stretch of PASSAGE copied character for character, made of whole lines, and long enough to appear only once.
+- "replace": what should stand there instead, in Fountain. Use "" to cut it. To add new material, "find" the line it should follow and "replace" it with that same line followed by the new material.
+- "why": one short sentence for the writer.
+Keep edits small and separate: one per speech, action paragraph or moment you change. Never return one edit covering the whole passage unless the note asks for a full rewrite. Edits must not overlap. ${FOUNTAIN_RULES} Honor LOCKED canon; keep OPEN questions unresolved.
+"summary": one or two sentences on what you changed and why. If the note needs no change, return no edits and say why in "summary".
+
+PASSAGE:
+${text}`;
+
+// "What do you think?" (Dec 8, 2026): the writer wants the editor's take on a
+// note or an attached critique before anything changes. Added on purpose.
+export const TAKE_FIRST = `
+
+The writer pressed "What do you think?": they want your honest take on their note (and on any attached file, such as a critique from someone else) BEFORE anything changes. Say which points you agree with and which you'd push back on, and why, quoting the lines you mean. Then say briefly what you would change. Don't rewrite pages here, and offer no "changes" cards unless a story decision was actually made. If they like your plan, they can press "Make these changes" under your reply.`;
+
+// ---------- revising the script through the Editor (Dec 8, 2026) ----------
+// Added on purpose after Dan's first real use: talk about the script with the
+// Editor; it proposes a numbered plan of changes; the writer checks the ones to
+// make; each affected scene is then revised in full, as tracked changes.
+export const sceneIndex = (scenes: { n: number; heading: string; page: number }[]) =>
+  scenes.map((s) => s.n + '. ' + s.heading + ' (p. ' + s.page + ')').join('\n');
+
+export const SCRIPT_PLAN = (index: string) => `
+
+On the script stage, the writer revises the screenplay by talking to you.
+- When they give notes, share a critique (often an attached file from someone else), ask what you'd change, or ask you to make changes: give your honest take in "reply" (up to 6 short paragraphs here; agree or push back point by point, quoting lines), then put the revisions you propose in "plan".
+- "plan": an ordered list, most important first. Each item: "title" (a short headline of the change), "detail" (1-3 sentences: exactly what you'd do, where, and why), "scenes" (the numbers of every scene it touches, from SCENES below). Propose changes at the scale the note calls for. If a critique is about character, structure, stakes or theme, propose real rewrites: rewritten scenes, new or cut scenes, changed arcs and turns, not line polish. Keep each item a separate, decidable change.
+- You don't make the changes here. The writer checks the items to make and presses "Make these changes". If they ask you to adjust the plan, return the whole updated plan. If the message needs no changes, "plan" is [].
+
+SCENES:
+${index}`;
+
+export const PLAN_EDITS = '{"summary":"","edits":[{"find":"","replace":"","why":""}]}';
+
+export const planEditsPrompt = (plan: string, todo: string, where: string, text: string) =>
+  `Revise one scene of the screenplay to carry out the changes the writer approved. Other scenes are being revised separately with the same plan, so keep this scene consistent with it.
+THE WHOLE APPROVED PLAN:
+${plan}
+
+DO IN THIS SCENE (${where}):
+${todo}
+
+Make these changes fully, at the scale they call for: rewrite speeches, action or the whole scene if that's what the change needs; add new material where it belongs; cut what should go. If the plan puts a new scene right after this one, add it at the end of this scene. Leave alone what the plan doesn't touch. recentConversation has the discussion and any critique the plan came from.
+Return the changes as separate edits, not a rewritten passage. For each edit:
+- "find": an exact, contiguous stretch of PASSAGE copied character for character, made of whole lines, and long enough to appear only once. When you rewrite most of the scene, one edit may cover everything after the scene heading.
+- "replace": what should stand there instead, in Fountain. Use "" to cut it. To add new material, "find" the line it should follow and "replace" it with that same line followed by the new material.
+- "why": start with the plan number, then one short sentence, e.g. "2: Chad turns cold here."
+Edits must not overlap. ${FOUNTAIN_RULES} Honor LOCKED canon; keep OPEN questions unresolved.
+"summary": one sentence on what you changed in this scene.
+
+PASSAGE:
+${text}`;

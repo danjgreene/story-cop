@@ -5,9 +5,13 @@
 // A script clicks through the whole workflow in both (pitch, questions, build,
 // steps, options, chat, lock, roll the dice, zoom out, undo, scenes, pages,
 // export, frame, import) and after every step checks that:
-//   - the screen is identical (the full HTML of the app),
+//   - the screen is identical (the full HTML of the app), outside the story
+//     workspace: the home screen and the pitch questions;
 //   - the prompt sent to Claude is identical, word for word, with the same model tier,
-//   - any saved file is identical, byte for byte.
+//   - any saved file is identical, byte for byte,
+//   - and at the end, the saved stories are identical.
+// Since Dec 8, 2026 the story workspace is redesigned on purpose (docs/ux-plan.md),
+// so its screens are no longer compared, and a few controls moved: see MOVED.
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { loadPrototype, fakeClaude, seeded, blobBytes, type Prototype, type FakeClaude } from './helpers/prototype';
 import { respond } from './fixtures/responses';
@@ -28,7 +32,17 @@ function findButton(w: World, match: string | RegExp): HTMLElement {
   if (!hit) throw new Error(`[${w.name}] no button matching ${match}. Buttons: ${els.map((b) => JSON.stringify((b.textContent || '').trim())).join(', ')}`);
   return hit;
 }
-function click(w: World, match: string | RegExp) { findButton(w, match).click(); }
+// Controls that moved in the redesigned workspace (Dec 8, 2026): what the new app
+// clicks instead. A list means "open this first, then click that".
+const MOVED: Record<string, string[]> = {
+  '‹ Stories': ['‹ Library'],
+  'Export & save': ['Export'],
+  'How this works': ['⋯', 'How this works'],
+};
+function click(w: World, match: string | RegExp) {
+  if (w.name === 'new app' && typeof match === 'string' && MOVED[match] && w.doc.querySelector('.ws')) { MOVED[match].forEach((m) => findButton(w, m).click()); return; }
+  findButton(w, match).click();
+}
 function type(w: World, id: string, value: string) {
   const el = w.doc.getElementById(id) as HTMLInputElement;
   if (!el) throw new Error(`[${w.name}] no field #${id}`);
@@ -40,9 +54,11 @@ function type(w: World, id: string, value: string) {
 // - .clearall: "Start over: delete all stories" on the home screen (Nov 28, 2026; tested in tests/clear-all.test.ts)
 // - .clearpages: "Clear these pages" on a written movement (Dec 8, 2026; tests/import-pages.test.ts)
 // - .confirmnew: "is open, this makes a new story" check before a pitch or import (Dec 8, 2026; tests/safeguards.test.ts)
+// - .revise: "Revise these pages" under a written movement (Dec 8, 2026; tests/pages-notes.test.ts)
 // - .rename: Rename next to the story title (Dec 8, 2026; tests/rename.test.ts)
 // - .stopjob: the Stop button on running AI jobs (Dec 8, 2026; tests/safeguards.test.ts)
-const ADDED = '.clearall, .confirmnew, .stopjob, .clearpages, .rename';
+// .titlepage: Title and Written by on the script stage (Dec 9, 2026; tests/title-page.test.ts)
+const ADDED = '.clearall, .confirmnew, .stopjob, .clearpages, .rename, .revise, .titlepage';
 const html = (w: World) => {
   const app = w.doc.getElementById('app').cloneNode(true) as HTMLElement;
   app.querySelectorAll(ADDED).forEach((el) => el.remove());
@@ -79,6 +95,7 @@ async function both(fn: (w: World) => void | Promise<void>) {
   await settle();
 }
 function sameScreen(label: string) {
+  if (N.doc.querySelector('.ws, .lib')) return; // every screen is redesigned (Dec 8, 2026): compared by prompts, files and data instead
   expect(html(N), `screen differs after: ${label}`).toBe(html(P));
 }
 function samePrompts(count: number) {
@@ -97,7 +114,7 @@ async function sameSaved(count: number) {
   expect(Buffer.from(await bytes(n.data)).equals(Buffer.from(await bytes(p.data))), 'saved file differs: ' + p.filename).toBe(true);
 }
 
-describe('the new app matches the prototype, screen for screen', () => {
+describe('the new app matches the prototype: prompts, files and saved data', () => {
   let prompts = 0, saved = 0;
 
   it('starts on the same home screen', () => { sameScreen('start'); });
@@ -151,7 +168,10 @@ describe('the new app matches the prototype, screen for screen', () => {
   });
 
   it('canon tabs', async () => {
-    for (const t of [/^Locked \(/, 'Audience', 'Dead', /^Open \(/]) { await both((w) => click(w, t)); sameScreen('tab ' + t); }
+    click(N, 'Canon'); await settle(); // Canon opens as a side sheet in the new workspace
+    for (const t of [/^Locked \(/, 'Audience', 'Dead']) { await both((w) => click(w, t)); sameScreen('tab ' + t); }
+    click(P, /^Open \(/); await settle(); // the new Canon has no Open tab: open questions live in stage 4 (Dec 8, 2026)
+    click(N, 'Close'); await settle();
   });
 
   it('zoom out, then undo', async () => {
@@ -184,6 +204,12 @@ describe('the new app matches the prototype, screen for screen', () => {
   it('export panel: every file saved is identical', async () => {
     await both((w) => click(w, 'Export & save')); sameScreen('export panel');
     await both((w) => type(w, 'author', 'Dan Greene'));
+    // The full package holds the story's data, which now records each message's
+    // stage and when each change happened (deliberate additions); take those out of the new app's copy so
+    // every other byte can still be compared.
+    const { cur, saveDB } = await import('../src/story/db');
+    const untag = (chat) => (chat || []).forEach((m) => { delete m.stage; delete m.at; });
+    delete cur().created; untag(cur().chat); (cur().history || []).forEach((v) => { delete v.at; if (v.data) delete v.data.created; untag(v.data && v.data.chat); }); saveDB();
     for (const b of ['PDF', 'Word (.docx)', 'Final Draft + Fountain (.zip)', 'Fountain (.txt)', 'Download the package (.md)', 'Everything as one package (.zip)']) {
       await both((w) => click(w, b));
       await sameSaved(++saved);
@@ -193,6 +219,7 @@ describe('the new app matches the prototype, screen for screen', () => {
   });
 
   it('story frame panel', async () => {
+    click(N, /^Last Resort/); await settle(); // the title menu holds "Story frame…" in the new workspace
     await both((w) => (w.doc.querySelector('[title="Edit the story frame"]') as HTMLElement).click()); sameScreen('frame panel');
     await both((w) => { type(w, 'f-g2', 'Thriller'); }); sameScreen('second genre');
     await both((w) => click(w, 'Save frame')); sameScreen('frame saved');
@@ -202,7 +229,10 @@ describe('the new app matches the prototype, screen for screen', () => {
     await both((w) => click(w, '‹ Stories')); sameScreen('home with a story');
     await both((w) => click(w, 'Load Last Resort (sample)')); sameScreen('sample loaded');
     await both((w) => click(w, '‹ Stories'));
-    await both((w) => click(w, 'Delete')); sameScreen('confirm delete');
+    // The Library lists the newest story first (Dec 8, 2026), the prototype the oldest:
+    // delete the same story (the oldest) in both.
+    const delOldest = (w: World) => { if (w.name !== 'new app') return click(w, 'Delete'); const cards = [...w.doc.querySelectorAll('.scard')]; (cards[cards.length - 1].querySelector('.scard-del') as HTMLElement).click(); };
+    await both(delOldest); sameScreen('confirm delete');
     await both((w) => click(w, 'Tap again to delete')); sameScreen('deleted');
   });
 
@@ -216,8 +246,12 @@ describe('the new app matches the prototype, screen for screen', () => {
     await both((w) => click(w, /^(6|✓)Pages/)); sameScreen('imported pages');
   });
 
-  it('saved data is identical too', () => {
-    expect(N.doc.defaultView.localStorage.getItem('storycop.v1')).toBe(P.doc.defaultView.localStorage.getItem('storycop.v1'));
+  it('saved data is identical too (apart from deliberate additions)', () => {
+    // Added on purpose: each conversation message records the stage it was sent
+    // from (Dec 8, 2026; tests/editor-stages.test.ts), and each change records
+    // when it happened (tests/changes.test.ts). Everything else must match.
+    const strip = (raw: string) => { const db = JSON.parse(raw); Object.values(db.stories).forEach((s: any) => { delete s.created; (s.chat || []).forEach((m) => { delete m.stage; delete m.at; }); (s.history || []).forEach((v) => { delete v.at; delete v.data.created; (v.data.chat || []).forEach((m) => { delete m.stage; delete m.at; }); }); }); return JSON.stringify(db); };
+    expect(strip(N.doc.defaultView.localStorage.getItem('storycop.v1'))).toBe(strip(P.doc.defaultView.localStorage.getItem('storycop.v1')));
   });
 });
 

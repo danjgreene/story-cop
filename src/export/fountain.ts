@@ -3,7 +3,8 @@
 import type { Story } from '../story/types';
 
 export const fileBase = (s: string) => (s || 'Untitled').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'Untitled';
-export function scriptText(st: Story) { return st.movements.map((m, i) => (st.pages[i + 1] || '').trim()).filter(Boolean).join('\n\n'); }
+// Since Dec 8, 2026: once the story has a stage 7 script, that is what exports.
+export function scriptText(st: Story) { if (st.script != null) return st.script.trim(); return st.movements.map((m, i) => (st.pages[i + 1] || '').trim()).filter(Boolean).join('\n\n'); }
 export function fountainDoc(st: Story) { return 'Title: ' + st.title + '\nCredit: Written by\nAuthor: ' + (st.author || '') + '\nDraft date: ' + new Date().toLocaleDateString() + '\n\n' + scriptText(st) + '\n'; }
 
 export function parseFountain(txt: string): { t: string; x: string }[] {

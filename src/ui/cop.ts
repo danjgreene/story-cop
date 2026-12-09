@@ -1,37 +1,46 @@
-// The main workspace: header, then the three panes (editor, story, canon).
-import { cur, saveDB } from '../story/db';
-import { undo, mutate } from '../story/store';
-import { normFrame, frameText } from '../story/frame';
-import { zoomOut, startRoll } from '../ai/tasks';
+// The story workspace: the top bar, then the stage rail, the current stage and
+// the Editor; side sheets over it; and on a phone, tabs along the bottom.
+// (Dec 8, 2026: docs/ux-plan.md, step 1.)
+import { cur } from '../story/db';
 import { UI } from './state';
-import { h, svg, DICE } from './dom';
+import { h } from './dom';
 import { render } from './refresh';
+import { topBar } from './topBar';
+import { rail, stageMain, go } from './centerPane';
 import { editorPane } from './editorPane';
-import { centerPane } from './centerPane';
-import { canonPane } from './canonPane';
+import { sheet, openSheet } from './sheet';
+import { undo } from '../story/store';
+import { stageOf, showKeys } from './changes';
+import { loadLayout } from './layout';
 
-// Rename (Dec 8, 2026): the title becomes a text box with Save and Cancel.
-// Enter saves, Escape cancels; Undo brings the old title back.
-function renameBox() {
-  const save = () => { const t = (UI.rename || '').trim(); UI.rename = null; const st = cur(); if (t && st && t !== st.title) mutate('Renamed: ' + t, (s) => { s.title = t; }); else render(); };
-  const cancel = () => { UI.rename = null; render(); };
-  return h('span', { class: 'row rename', style: 'gap:6px' },
-    h('input', { id: 'rnt', 'aria-label': 'Story title', value: UI.rename, style: 'width:260px', oninput: (e) => { UI.rename = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') cancel(); } }),
-    h('button', { type: 'button', class: 'btn amber', onclick: save }, 'Save'),
-    h('button', { type: 'button', class: 'btn', onclick: cancel }, 'Cancel'));
+// The notice after each change: what happened, Undo, and See it. (Dec 8, 2026)
+function notice() {
+  const n = UI.notice; if (!n) return null;
+  const first = n.keys.find((k) => stageOf(k));
+  return h('div', { class: 'notice', role: 'status', 'aria-live': 'polite' },
+    h('span', { class: 'notice-t' }, n.label),
+    n.canUndo ? h('button', { type: 'button', class: 'link amber', disabled: !!UI.busy, onclick: () => { UI.notice = null; undo(); } }, 'Undo this') : null,
+    first ? h('button', { type: 'button', class: 'link', onclick: () => { UI.notice = null; showKeys(stageOf(first), n.keys.filter((k) => stageOf(k) === stageOf(first)), go); } }, 'See it') : null,
+    h('button', { type: 'button', class: 'link grey', 'aria-label': 'Dismiss', onclick: () => { UI.notice = null; render(); } }, '×'));
 }
+
+function phoneTabs(n: number) {
+  const tab = (label: string, on: boolean, onclick: () => void) => h('button', { type: 'button', class: 'mtab' + (on ? ' on' : ''), 'aria-current': on ? 'page' : null, onclick }, label);
+  const ed = UI.mtab === 'editor', sh = UI.canonOpen;
+  return h('nav', { class: 'mtabs', 'aria-label': 'Sections' },
+    tab('Story', !ed && !sh && UI.zoom !== 'questions', () => { UI.mtab = 'story'; UI.canonOpen = false; go(UI.zoom === 'questions' ? (UI.lastZoom || 'spine') : UI.zoom); }),
+    tab('Questions' + (n ? ' (' + n + ')' : ''), !ed && !sh && UI.zoom === 'questions', () => { UI.canonOpen = false; go('questions'); }),
+    tab('Editor', ed && !sh, () => { UI.mtab = 'editor'; UI.canonOpen = false; render(); }),
+    tab('Canon', sh, () => { if (!UI.canonOpen) openSheet('canon'); }));
+}
+
 export function cop() {
-  const st = cur(); const openIds = st.open.map((o) => o.id);
-  return h('div', { class: 'app' },
-    h('header', null,
-      h('button', { type: 'button', class: 'link grey', onclick: () => { UI.view = 'home'; UI.rename = null; render(); } }, '‹ Stories'),
-      UI.rename != null ? renameBox() : [h('span', { class: 'title' }, st.title), h('button', { type: 'button', class: 'link small rename', style: 'color:#A39E94', title: 'Rename this story', disabled: !!UI.busy, onclick: () => { UI.rename = st.title; render(); const i = document.getElementById('rnt') as HTMLInputElement; if (i) { i.focus(); i.select(); } } }, 'Rename')], h('button', { type: 'button', class: 'link small', style: 'color:#A39E94', title: 'Edit the story frame', onclick: () => { UI.frameOpen = !UI.frameOpen; UI.fDraft = normFrame(st.frame, st); render(); const c = document.querySelector('.center'); if (c) c.scrollTop = 0; } }, (st.frame ? frameText(st.frame) : 'Set the story frame') + '  ✎'),
-      h('span', { style: 'flex:1' }),
-      h('span', { class: 'muted small' }, 'v' + (st.version || 1)),
-      h('button', { type: 'button', class: 'btn', onclick: () => { st.seenGuide = false; saveDB(); render(); } }, 'How this works'),
-      h('button', { type: 'button', class: 'btn', onclick: () => { UI.exportOpen = !UI.exportOpen; UI.note = ''; UI.err = ''; render(); const c = document.querySelector('.center'); if (c) c.scrollTop = 0; } }, 'Export & save'),
-      h('button', { type: 'button', class: 'btn', disabled: !(st.history && st.history.length) || !!UI.busy, onclick: undo }, 'Undo'),
-      h('button', { type: 'button', class: 'btn' + (st.stale ? ' amber' : ''), disabled: !!UI.busy, onclick: zoomOut }, st.stale ? 'Zoom out (canon changed)' : 'Zoom out'),
-      h('button', { type: 'button', class: 'btn teal', disabled: !!UI.busy || !openIds.length, onclick: () => startRoll(openIds), style: 'display:flex;gap:8px;align-items:center' }, svg(DICE), 'Roll the dice')),
-    h('div', { class: 'body' }, editorPane(st), centerPane(st), canonPane(st)));
+  const st = cur(); loadLayout();
+  const edOpen = UI.edOpen || UI.mtab === 'editor';
+  return h('div', { class: 'ws' + (edOpen ? ' ed-open' : '') + (UI.mtab === 'editor' ? ' m-editor' : '') + (UI.railMin ? ' rail-min' : '') },
+    topBar(st),
+    h('div', { class: 'wsbody' }, rail(st), stageMain(st), editorPane(st)),
+    sheet(st),
+    notice(),
+    phoneTabs(st.open.length));
 }

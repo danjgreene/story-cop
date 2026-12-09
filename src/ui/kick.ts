@@ -8,10 +8,15 @@ import { major, progCard } from './progress';
 import { status } from './common';
 import { frameFields } from './framePanel';
 
+// The same top bar as the Library and the story workspace (Dec 8, 2026).
+const shell = (...kids: any[]) => h('div', { class: 'lib' },
+  h('header', { class: 'topbar' }, h('button', { type: 'button', class: 'link grey tb-lib', onclick: () => { UI.view = 'home'; render(); } }, '‹ ', h('span', { class: 'wide-only' }, 'Library')), h('span', { class: 'tb-div' }), h('span', { class: 'lib-brand' }, 'New idea')),
+  h('main', { class: 'lib-main kickmain' }, ...kids));
+
 export function kick() {
   const k = UI.kick;
-  if (major()) return h('div', { class: 'home' }, h('div', null, h('div', { class: 'label' }, 'Pitch'), h('div', { class: 'title' }, k.title || 'Untitled')), progCard());
-  return h('div', { class: 'home' },
+  if (major()) return shell( h('div', null, h('div', { class: 'label' }, 'Pitch'), h('div', { class: 'title' }, k.title || 'Untitled')), progCard());
+  return shell(
     h('div', null, h('div', { class: 'label' }, 'Pitch'), h('div', { class: 'title' }, k.title || 'Untitled'), h('div', { class: 'muted' }, k.idea)),
     h('div', { class: 'card ed' }, h('div', { class: 'label', style: 'margin-bottom:4px' }, 'My read'), k.read),
     h('div', { class: 'card', style: 'display:flex;flex-direction:column;gap:10px' }, h('div', { class: 'label' }, 'Story frame'), h('div', { class: 'small muted' }, 'My best guess from your pitch. Change anything that\'s off.'), frameFields(UI.kFrame || (UI.kFrame = normFrame({})))),

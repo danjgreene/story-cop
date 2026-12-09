@@ -12,6 +12,7 @@ import { UI } from './state';
 import { h } from './dom';
 import { render } from './refresh';
 import { status } from './common';
+import { titlePageRow } from './titlePageRow';
 
 export function exportPanel(st: Story) {
   const n = Object.keys(st.pages || {}).filter((k) => st.pages[k]).length, total = st.movements.length, base = fileBase(st.title), has = n > 0;
@@ -21,8 +22,8 @@ export function exportPanel(st: Story) {
     h('div', { style: 'display:flex;flex-direction:column;gap:8px' },
       h('div', { class: 'label' }, 'The screenplay'),
       h('div', { class: 'small muted' }, has ? (n < total ? 'Only ' + n + ' of ' + total + ' movements have pages so far. Exports include what\'s written.' : 'All ' + total + ' movements are written.') : 'No pages yet. Write pages in step 6 first.'),
-      h('label', { for: 'author', class: 'small muted' }, 'Name for the title page'),
-      h('input', { id: 'author', value: st.author || '', placeholder: 'Your name', style: 'max-width:320px', oninput: (e) => { st.author = e.target.value; saveDB(); } }),
+      // The same Title page fields as the script stage (Dec 9, 2026).
+      titlePageRow(st, 'exp'),
       h('div', { class: 'row' },
         btn('PDF', () => saveFile(base + '.pdf', makePDF(st)), 'amber', !has),
         btn('Word (.docx)', () => saveFile(base + '.docx', makeDOCX(st)), '', !has),

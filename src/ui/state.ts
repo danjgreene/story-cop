@@ -22,6 +22,8 @@ export interface UIState {
   draft: string;
   pTitle: string;
   pIdea: string;
+  pAuthor?: string | null; // Written by, for a new idea (Dec 9, 2026)
+  impAuthor?: string | null; // Written by, for an imported script
   kick: any;
   kAns: Record<string, any>;
   kOther: Record<string, string>;
@@ -36,6 +38,42 @@ export interface UIState {
   stick?: boolean;
   clearPages?: number;
   rename?: string | null;
+  revNote?: string;
+  // Workspace layout (Dec 8, 2026)
+  canonOpen?: boolean;
+  edOpen?: boolean;
+  // Layout (Dec 9, 2026): see layout.ts
+  layoutLoaded?: boolean;
+  railMin?: boolean;
+  edW?: number;
+  revOpen?: boolean; // the tracked-changes panel unfolded (Dec 9, 2026)
+  revGroups?: Record<string, boolean>;
+  openThreads?: Record<string, boolean>;
+  menu?: string | null;
+  mtab?: string;
+  lastZoom?: string;
+  edAll?: boolean;
+  // Seeing changes (Dec 8, 2026)
+  changed?: string[];
+  flash?: string[] | null;
+  notice?: { id: number; label: string; keys: string[]; canUndo: boolean } | null;
+  historyOpen?: boolean;
+  // Stage 7, the script (Dec 8, 2026)
+  navTab?: string;
+  charSel?: string | null;
+  charIdx?: number;
+  gotoKind?: string;
+  gotoN?: string;
+  scriptNote?: string;
+  // The Library (Dec 8, 2026)
+  edScope?: 'selection' | 'scene' | 'all'; // what the Editor reads on the script stage
+  scriptZoom?: number | null; // stage 7 zoom; null = fit (Dec 8, 2026)
+  libOpen?: string | null;
+  libMenu?: boolean;
+  libFind?: string;
+  impFile?: string;
+  files?: Record<string, { name: string; text: string }[]>;
+  revKind?: string;
 }
 
 export const UI: UIState = { view: cur() ? 'cop' : 'home', zoom: 'spine', prog: null, progText: '', showHelp: false, exportOpen: false, frameOpen: false, fDraft: null, kFrame: null, lens: '', impTitle: '', impText: '', note: '', tab: 'open', busy: '', err: '', draft: '', pTitle: '', pIdea: '', kick: null, kAns: {}, kOther: {}, activeQ: null, opts: {}, showPick: false, other: '', roll: null, steer: '', butOpen: false, pageM: 1 };

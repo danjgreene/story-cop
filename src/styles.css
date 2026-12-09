@@ -7,15 +7,85 @@ select{font:inherit;color:#ECE6DA;background:#131313;border:1px solid #3A3A3A;bo
 input,textarea{font:inherit;color:#ECE6DA;background:#131313;border:1px solid #3A3A3A;border-radius:8px;padding:10px 12px;width:100%}
 textarea{resize:vertical;min-height:110px}
 input:focus,textarea:focus,button:focus-visible{outline:2px solid #E8A33D;outline-offset:1px}
-.app{display:flex;flex-direction:column;height:100vh}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid #2A2A2A}
 .title{font-weight:700;font-size:17px;letter-spacing:.08em;text-transform:uppercase}
-.body{display:flex;flex-wrap:wrap;flex:1;min-height:0}
-.pane{overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
-.left{flex:1 1 320px;max-width:440px;border-right:1px solid #2A2A2A}
-.center{flex:999 1 520px;min-width:0}
-.right{flex:1 1 280px;max-width:370px;border-left:1px solid #2A2A2A}
-@media(max-width:900px){.app{height:auto}.pane{overflow:visible}.left,.right{max-width:none;border:0}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* ---- Story workspace (Dec 8, 2026: docs/ux-plan.md, step 1) ----
+   Wide (1200+): top bar · stage rail · stage · Editor docked on the right.
+   Medium (768–1199): rail shows numbers only; the Editor slides in over the stage.
+   Narrow (under 768): stage picker instead of the rail; tabs along the bottom. */
+.ws{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.topbar{flex:none;display:flex;align-items:center;gap:10px;padding:8px 16px;min-height:56px;border-bottom:1px solid #2A2A2A;background:#161616;position:relative;z-index:30}
+.topbar .btn{padding:7px 12px;min-height:38px}
+.tb-lib{font-weight:500;white-space:nowrap}
+.tb-div{width:1px;height:22px;background:#2A2A2A;flex:none}
+.tb-titlewrap{position:relative;min-width:0;display:flex}
+.tb-title{background:none;border:0;color:#ECE6DA;padding:6px 4px;display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
+.tb-title .title{overflow:hidden;text-overflow:ellipsis;font-size:16px}
+.tb-frame{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:340px}
+.tb-saved{color:#8FC9A0;white-space:nowrap}
+.tb-editor{display:none}
+.menu{position:absolute;top:calc(100% + 6px);background:#1E1E1E;border:1px solid #3A3A3A;border-radius:10px;padding:6px;min-width:200px;display:flex;flex-direction:column;box-shadow:0 12px 32px rgba(0,0,0,.5);z-index:40}
+.mitem{background:none;border:0;color:#ECE6DA;text-align:left;padding:10px 12px;border-radius:6px;min-height:40px}
+.mitem:hover{background:#2A2A2A}
+.narrow-only{display:none}
+.wsbody{flex:1;min-height:0;display:flex}
+.rail{flex:0 0 220px;border-right:1px solid #2A2A2A;overflow:auto;padding:14px 10px;display:flex;flex-direction:column;gap:2px}
+.railhead{padding:0 10px 8px}
+.raildiv{height:1px;background:#2A2A2A;margin:10px}
+.rail .step{background:none;border:0;border-radius:8px;min-height:0;padding:8px 10px;align-items:center;gap:10px}
+.rail .step:hover{background:#1C1C1C}
+.rail .step.on{background:#242424;border:0}
+.rail .step.on .dot:not(.done){border:2px solid #E8A33D;color:#E8A33D}
+.stage{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+.stagescroll{flex:1;overflow:auto;padding:22px 32px 28px;display:flex;flex-direction:column;gap:14px}
+.stagescroll>*{flex-shrink:0}
+.stagehead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
+.stagehead h1{margin:2px 0 4px;font-size:26px;line-height:1.2}
+.stagepick{display:none}
+.stagepick select{font-weight:600}
+.stagefoot{flex:none;border-top:1px solid #2A2A2A;background:#161616;padding:10px 32px}
+.stagefoot .next{border:0;background:none;padding:2px 0;margin:0}
+.editor{flex:0 0 380px;min-width:0;border-left:1px solid #2A2A2A;background:#151515;display:flex;flex-direction:column;min-height:0}
+.edhead{flex:none;display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid #2A2A2A;min-height:48px}
+.edclose{display:none}
+.edseg{padding:2px;gap:2px;border-radius:8px}
+.edseg button{min-height:30px;padding:4px 10px;font-size:12px}
+.seg.edseg button.on{background:#3A3A3A;color:#ECE6DA;font-weight:600}
+.elog{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.elog>*{flex-shrink:0}
+.ecompose{flex:none;border-top:1px solid #2A2A2A;padding:10px 16px 14px;display:flex;flex-direction:column;gap:8px;background:#151515}
+.sheetwrap{position:fixed;inset:0;z-index:50}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.sheet{position:absolute;top:0;right:0;bottom:0;width:min(600px,100%);background:#1A1A1A;border-left:1px solid #3A3A3A;box-shadow:-16px 0 40px rgba(0,0,0,.5);overflow:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
+.sheet>.card{background:none;border:0;padding:0;max-width:none}
+.mtabs{display:none}
+@media(max-width:1199px){
+  .rail{flex-basis:64px;padding:14px 8px;align-items:center}
+  .rail .stepname,.railhead{display:none}
+  .rail .step{padding:6px;justify-content:center}
+  .raildiv{width:32px;margin:10px 0}
+  .tb-editor{display:inline-flex}
+  .tb-frame{display:none}
+  .editor{display:none;position:fixed;top:56px;right:0;bottom:0;width:min(420px,100%);z-index:25;box-shadow:-16px 0 40px rgba(0,0,0,.55)}
+  .ws.ed-open .editor{display:flex}
+  .edclose{display:inline}
+}
+@media(max-width:767px){
+  .topbar{padding:6px 8px;gap:6px}
+  .tb-div,.tb-saved,.wide-only,.tb-editor{display:none}
+  .narrow-only{display:block}
+  .rail{display:none}
+  .stagepick{display:block}
+  .stagescroll{padding:14px 16px 20px}
+  .stagehead h1{font-size:22px}
+  .stagefoot{padding:8px 16px}
+  .ws.ed-open .editor{display:none}
+  .ws.m-editor .editor{display:flex;top:56px;bottom:56px;width:100%;box-shadow:none}
+  .mtabs{display:flex;flex:none;border-top:1px solid #2A2A2A;background:#161616;min-height:56px;z-index:26}
+  .mtab{flex:1;background:none;border:0;color:#A39E94;font-size:13px;padding:8px 4px}
+  .mtab.on{color:#E8A33D;font-weight:700;box-shadow:inset 0 2px 0 #E8A33D}
+  .sheet{width:100%}
+}
 .label{font-size:11px;letter-spacing:.1em;color:#A39E94;font-weight:600;text-transform:uppercase}
 .muted{color:#A39E94}
 .small{font-size:12px}
@@ -93,3 +163,233 @@ ol.ps li.now::before{content:"● "}
 .qmark{width:28px;height:28px;border-radius:14px;border:1px solid #4A4A4A;background:#1B1B1B;color:#ECE6DA;font-size:13px;font-weight:700;padding:0}
 .guide{border:1px solid #2F4A66;background:#141C26;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .guide ol{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;line-height:1.5}
+
+/* Seeing changes (Dec 8, 2026: docs/ux-plan.md, step 3) */
+.changed{background:rgba(232,163,61,.08);box-shadow:inset 3px 0 0 #E8A33D}
+.card.changed{border-color:#6B4F22}
+.chgtag{display:inline-block;margin-left:8px;padding:1px 6px;border-radius:6px;background:#3A2C14;color:#E8A33D;font-size:11px;font-weight:600;vertical-align:middle;letter-spacing:.02em}
+.chgdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#E8A33D;margin-left:6px;flex-shrink:0;align-self:center}
+.rail .step .chgdot{position:absolute;top:8px;right:8px;margin:0}
+.rail .step{position:relative}
+.notice{position:fixed;left:50%;transform:translateX(-50%);bottom:88px;z-index:60;display:flex;align-items:center;gap:14px;max-width:min(640px,calc(100vw - 24px));padding:10px 14px;border-radius:10px;background:#262626;border:1px solid #3A3A3A;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:14px}
+.notice-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.notice .link{white-space:nowrap}
+.link.amber{color:#E8A33D}
+.chip.goto{border-color:#2F4A66;color:#9CC3EA}
+.hist{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #242424}
+.hist.now{border-top:none;padding-top:0}
+@media (max-width:767px){.notice{bottom:68px}}
+/* Questions in one place (Dec 8, 2026: docs/ux-plan.md, step 4) */
+.qfocus{display:flex;flex-direction:column;gap:12px;max-width:720px}
+.qfocus .qa,.qfocus .roll{padding:18px}
+.qback{align-self:flex-start}
+
+/* Stage 7: the script (Dec 8, 2026: docs/ux-plan.md, step 5) */
+.robar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:10px 14px;border:1px solid #2F4A66;background:#16202B;border-radius:10px;color:#C9D9EA;font-size:14px}
+.scriptwrap{display:flex;gap:16px;align-items:flex-start}
+.scriptnav{position:sticky;top:0;width:220px;flex-shrink:0;display:flex;flex-direction:column;gap:8px;max-height:calc(100vh - 220px)}
+.scriptnav .seg button{font-size:12px;padding:4px 8px}
+.navlist{overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding-right:4px}
+.navitem{display:flex;gap:8px;align-items:baseline;text-align:left;background:none;border:none;color:#ECE6DA;padding:6px 8px;border-radius:6px;cursor:pointer;font:inherit;font-size:13px;width:100%}
+.navitem:hover{background:#1E1E1E}
+.navitem.on{background:#262626;box-shadow:inset 3px 0 0 #E8A33D}
+.navitem .n{color:#A39E94;min-width:22px}
+.navtext{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.charstep{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid #2A2A2A;border-radius:8px}
+.scriptmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.scripttools{gap:10px;align-items:center}
+.goto select{min-height:34px}
+.titlepage{gap:8px;align-items:center}
+.paper.scriptpaper{white-space:normal;width:85ch;max-width:none;padding:4em 10ch 6em 15ch;box-sizing:border-box}
+.scriptpaper .cm-editor{background:transparent;color:#1A1A1A;font:inherit}
+.scriptpaper .cm-editor.cm-focused{outline:none}
+.scriptpaper .cm-scroller{font-family:'Courier Prime',Courier,monospace;line-height:1.5;overflow:visible}
+.scriptpaper .cm-content{padding:0;caret-color:#1A1A1A}
+.scriptpaper .cm-line{padding:0}
+.scriptpaper .cm-cursor{border-left-color:#1A1A1A}
+.scriptpaper .cm-selectionBackground,.scriptpaper .cm-editor.cm-focused .cm-selectionBackground{background:#E8D3A8 !important}
+.scriptpaper .sc-scene{text-transform:uppercase;font-weight:700}
+.scriptpaper .sc-char{padding-left:22ch;text-transform:uppercase}
+.scriptpaper .sc-dial{padding-left:10ch;padding-right:15ch}
+.scriptpaper .sc-paren{padding-left:16ch;padding-right:18ch}
+.scriptpaper .sc-trans{text-align:right;text-transform:uppercase}
+.scriptpaper .sc-center{text-align:center}
+.scriptpaper .sc-hl{background:#F7E2B5}
+.sc-pagebreak{margin:1.5em -10ch 1.5em -15ch;border-top:1px dashed #B9B0A0;text-align:right;padding:2px 10ch 0 0;font-size:12px;color:#8A8170;font-family:Inter,system-ui,sans-serif}
+.scriptpaper .cm-searchMatch{background:#F2D78A}
+.scriptpaper .cm-searchMatch-selected{background:#E8A33D}
+.scriptpaper .cm-panels{background:#1E1E1E;color:#ECE6DA;border:1px solid #333;border-radius:8px;font-family:Inter,system-ui,sans-serif;margin:0 -10ch 1em -15ch}
+.scriptpaper .cm-panels input,.scriptpaper .cm-panels button{font-size:13px;min-height:28px}
+@media (max-width:1199px){.scriptwrap{flex-direction:column}.scriptnav{position:static;width:100%;max-height:220px}}
+/* The script page scales to fit the space (85 Courier characters ≈ 51em wide). */
+.scriptmain .paperwrap{container-type:inline-size;width:100%}
+.paper.scriptpaper{font-size:min(14px,calc(100cqw / 51.5))}
+@media (max-width:767px){
+  .paper.scriptpaper{width:auto;font-size:13px;padding:1.5em 1em 3em}
+  .scriptpaper .sc-char{padding-left:12ch}
+  .scriptpaper .sc-dial{padding-left:4ch;padding-right:4ch}
+  .scriptpaper .sc-paren{padding-left:8ch;padding-right:6ch}
+  .sc-pagebreak{margin:1.5em -1em;padding-right:1em}
+  .scriptpaper .cm-panels{margin:0 -1em 1em}
+}
+
+/* AI revisions as tracked changes (Dec 8, 2026: docs/ux-plan.md, step 6) */
+.scriptrev,.review{display:flex;flex-direction:column;gap:8px}
+.review{border-color:#24403C;background:#111A19}
+.revrow{display:flex;gap:8px;align-items:center;border-top:1px solid #24403C;padding-top:8px}
+.scriptpaper .rv-del{text-decoration:line-through;text-decoration-color:#B3261E;color:#8A3A33;background:#F6D9D5}
+.scriptpaper .rv-ins{margin:.5em -10ch .5em -15ch;padding:.4em 10ch .6em 15ch;background:#DDF0EA;border-left:4px solid #2E8B78}
+.scriptpaper .rv-head{display:flex;gap:10px;align-items:center;font:12px Inter,system-ui,sans-serif;color:#1F5E52;margin-bottom:4px}
+.scriptpaper .rv-head span{flex:1}
+.scriptpaper .rv-head button{font:600 12px Inter,system-ui,sans-serif;border-radius:6px;padding:3px 8px;cursor:pointer;border:1px solid #2E8B78;background:#fff;color:#1F5E52}
+.scriptpaper .rv-head .rv-ok{background:#2E8B78;color:#fff}
+.scriptpaper .rv-text{white-space:pre-wrap;color:#0F3B33}
+.scriptpaper .rv-cut{font-style:italic;color:#8A3A33}
+@media (max-width:767px){.scriptpaper .rv-ins{margin:.5em -1em;padding:.4em 1em .6em}}
+.scriptpaper .rv-text .rv-gap{margin-top:1.5em}
+
+.mic.off{opacity:.55}
+
+/* Attachments and a growing message box (Dec 8, 2026) */
+.attachwrap{display:inline-flex}
+.attchip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border:1px solid #3A3A3A;border-radius:8px;background:#1B1B1B;font-size:12px;max-width:100%}
+.attchip>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+textarea.grow{min-height:44px;max-height:220px;resize:none;line-height:1.45;padding-top:11px}
+.dropping{outline:2px dashed #E8A33D;outline-offset:4px}
+/* The Library (home) and the pitch screen (Dec 8, 2026: matches the workspace) */
+.lib{min-height:100vh;display:flex;flex-direction:column}
+.lib .topbar{position:sticky;top:0;z-index:20}
+.lib-brand{font-weight:700;font-size:17px;letter-spacing:.01em}
+.lib-main{width:100%;max-width:1000px;margin:0 auto;padding:28px 24px 48px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px}
+.lib-actions{display:flex;gap:16px;flex-wrap:wrap}
+.lib-action{flex:1 1 320px;text-align:left;display:flex;flex-direction:column;gap:6px;padding:18px 20px;border-radius:12px;background:#1A1A1A;border:1px solid #2A2A2A;color:#ECE6DA;font:inherit;cursor:pointer}
+.lib-action:hover{border-color:#3A3A3A}
+.lib-action.on{background:#211B10;border-color:#E8A33D}
+.lib-action-t{font-weight:700;font-size:16px}
+.lib-form.hidden{display:none !important}
+.dropzone{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;padding:18px;border:1px dashed #3A3A3A;border-radius:10px;cursor:pointer;text-align:center}
+.dropzone:hover{border-color:#E8A33D}
+.lib-head{align-items:center;margin-top:8px}
+.lib-head h2{margin:0;font-size:20px}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.scard{position:relative;display:flex;flex-direction:column;background:#1A1A1A;border:1px solid #2A2A2A;border-radius:12px}
+.scard:hover{border-color:#3A3A3A}
+.scard-open{display:flex;flex-direction:column;gap:10px;text-align:left;padding:16px 16px 34px;background:none;border:none;color:#ECE6DA;font:inherit;cursor:pointer;border-radius:12px}
+.scard-title{font-weight:700;text-transform:uppercase;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scard-log{font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bars{display:flex;gap:4px}
+.bars span{flex:1;height:5px;border-radius:3px;background:#2A2A2A}
+.bars span.on{background:#E8A33D}
+.scard-del{position:absolute;right:14px;bottom:10px}
+.lib-empty{padding:22px}
+.lib-foot{gap:10px;border-top:1px solid #222;padding-top:16px;margin-top:8px}
+.kickmain{max-width:780px}
+@media (max-width:767px){.lib-main{padding:18px 14px 40px}.lib-action{flex-basis:100%}}
+/* Stage 7: the script scrolls in its own box, with zoom (Dec 8, 2026) */
+.scriptpaper{margin:0 auto}
+.zoomctl button{min-width:34px;font-variant-numeric:tabular-nums}
+.zoomctl button:disabled{opacity:.4}
+@media (min-width:768px){
+  .stagescroll.scriptmode>*{flex-shrink:0}
+  .stagescroll.scriptmode>.scriptwrap{flex:1 1 0;min-height:440px;align-items:stretch}
+  .scriptmode .scriptnav{position:static;max-height:none;min-height:0}
+  .scriptmode .scriptmain{min-height:0}
+  .scriptmode .scriptmain>*{flex-shrink:0}
+  .scriptmode .scriptmain>.paperwrap{flex:1 1 0;min-height:240px;overflow:auto;background:#0F0F0F;border:1px solid #2A2A2A;border-radius:8px;padding:16px 0;box-sizing:border-box;overscroll-behavior:contain}
+  .scriptmode .review{max-height:32vh;overflow:auto}
+  .scriptmode .stagehead .hint{display:none}
+}
+@media (min-width:768px) and (max-width:1199px){.scriptmode .scriptwrap{flex-direction:row}.scriptmode .scriptnav{width:180px;max-height:none}.scriptmode .scriptnav .seg button{padding:4px 6px;font-size:11px}}
+.scripttools select{width:auto}
+.scripttools{flex-wrap:wrap;row-gap:8px}
+@media (min-width:768px){
+  .stagescroll.scriptmode{padding-top:14px;gap:10px}
+  .stagescroll.scriptmode>.scriptwrap{min-height:300px}
+  .scriptmode .stagehead h1{font-size:20px;margin:0}
+  .scriptmode .scriptrev{padding:12px 14px;gap:6px}
+}
+/* The Editor's proposed script changes (Dec 8, 2026) */
+.plan{display:flex;flex-direction:column;gap:8px;border:1px solid #4A3A1E;background:#1F1A12;border-radius:10px;padding:12px 14px}
+.plan ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.plan li.off{opacity:.5}
+.planitem{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.planitem input{margin-top:3px;width:16px;height:16px;flex-shrink:0;accent-color:#E8A33D}
+.planitem>span{display:flex;flex-direction:column;gap:3px}
+.plandetail{color:#CFC8BA;line-height:1.45}
+/* ---- Layout controls (Dec 9, 2026) ----
+   The Stages rail shrinks to numbers (hover shows the name). The Editor is shown
+   or hidden from the top bar; when shown it takes its width from the middle
+   (⅓, ½, ⅔ or dragged). The conversation folds into exchanges. */
+.railtop{display:flex;align-items:center;justify-content:space-between;padding:0 2px 8px 10px}
+.railtop .railhead{padding:0}
+.railtoggle{background:none;border:1px solid #2A2A2A;color:#A39E94;border-radius:6px;width:26px;height:26px;line-height:1;padding:0;font-size:14px}
+.railtoggle:hover{color:#ECE6DA;border-color:#4A4A4A}
+.rail.min{flex-basis:60px;padding:14px 8px;align-items:center;overflow:visible}
+.rail.min .railhead{display:none}
+.rail.min .railtop{padding:0 0 8px;justify-content:center}
+.rail.min .step{padding:6px;justify-content:center}
+.rail.min .raildiv{width:32px;margin:10px 0}
+.rail.min .stepname{display:none}
+.rail.min .step:hover .stepname,.rail.min .step:focus-visible .stepname{display:block;position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);background:#262626;border:1px solid #3A3A3A;border-radius:8px;padding:6px 10px;white-space:nowrap;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:none;text-align:left;color:#ECE6DA}
+@media(min-width:768px) and (max-width:1199px){
+  .rail{overflow:visible}
+  .railtoggle{display:none}
+  .rail .step:hover .stepname,.rail .step:focus-visible .stepname{display:block;position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);background:#262626;border:1px solid #3A3A3A;border-radius:8px;padding:6px 10px;white-space:nowrap;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.5);pointer-events:none;text-align:left;color:#ECE6DA}
+}
+@media(min-width:768px){
+  .tb-editor{display:inline-flex}
+  .editor{display:flex;position:relative;top:auto;right:auto;bottom:auto;width:auto;box-shadow:none;z-index:auto;flex:0 0 clamp(340px,var(--edw,32vw),calc(100vw - 440px))}
+  .ws:not(.ed-open) .editor{display:none}
+  .edclose{display:inline}
+}
+.edgrip{position:absolute;left:-4px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:5}
+.edgrip:hover{background:linear-gradient(to right,transparent 3px,#E8A33D 3px,#E8A33D 5px,transparent 5px)}
+body.dragging{cursor:col-resize;user-select:none}
+body.dragging *{pointer-events:none}
+.edhead{gap:8px;flex-wrap:wrap}
+.edsize{padding:2px;gap:2px;border-radius:8px;margin-left:auto}
+.edsize button{min-height:28px;padding:2px 9px;font-size:13px}
+.seg.edsize button.on{background:#3A3A3A;color:#ECE6DA;font-weight:600}
+.edclose{font-size:20px;line-height:1;padding:2px 6px}
+.thread{border:1px solid #262626;border-radius:10px;background:#181818}
+.thread.open{background:transparent;border-color:#2E2E2E}
+.thead{width:100%;display:flex;gap:8px;align-items:flex-start;text-align:left;background:none;border:0;color:#ECE6DA;padding:10px 12px;border-radius:10px;min-height:0}
+.thead:hover{background:#1E1E1E}
+.tcaret{color:#A39E94;width:12px;flex:none}
+.tmain{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.ttitle{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tmeta{font-size:12px;color:#A39E94}
+.tneeds{color:#1A1205;background:#E8A33D;border-radius:4px;padding:0 6px;margin-right:6px;font-weight:600}
+.tbody{padding:4px 12px 12px;display:flex;flex-direction:column;gap:12px}
+.ecompose textarea.composer{min-height:120px;max-height:45vh;resize:none;padding-top:10px;line-height:1.5}
+@media(max-width:1199px){.edhint{display:none}}
+/* The tracked-changes panel (Dec 9, 2026): readable, grouped, foldable */
+.review{gap:0;padding:0;overflow:hidden}
+.scriptmode .review{max-height:40vh;overflow:auto}
+.revhead{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 14px;background:#111A19;border-bottom:1px solid #24403C}
+.review.folded .revhead{border-bottom:0}
+.revfold{display:flex;align-items:center;gap:10px;background:none;border:0;color:#ECE6DA;padding:2px 0;min-height:0}
+.revtotal{font-size:14px;font-weight:600}
+.btn.sm{min-height:32px;padding:4px 12px;font-size:13px}
+.revbody{display:flex;flex-direction:column;gap:8px;padding:12px 14px 14px}
+.revgroup{border:1px solid #24403C;border-radius:10px;background:#0E1615}
+.revghead{display:flex;align-items:center;gap:10px;padding:8px 10px}
+.revgtoggle{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;background:none;border:0;color:#ECE6DA;text-align:left;padding:2px 0;min-height:0}
+.revgtitle{font-weight:600;font-size:14px;line-height:1.4}
+.revcount{font-size:12px;color:#8FB8B0;white-space:nowrap}
+.revrows{display:flex;flex-direction:column;padding:0 10px 8px}
+.revrow{display:flex;gap:8px;align-items:center;border-top:1px solid #1E3330;padding:8px 0}
+.revgo{flex:1;min-width:0;display:flex;gap:10px;align-items:baseline;background:none;border:0;color:#DCE9E6;text-align:left;font-size:14px;line-height:1.45;padding:0;min-height:0}
+.revgo:hover span:last-child{text-decoration:underline}
+.revscene{flex:none;font-size:12px;color:#6FC7B8;font-weight:600;min-width:64px}
+.revnotes{font-size:13px;color:#CFC8BA}
+.revnotes summary{cursor:pointer;color:#A39E94;padding:4px 0}
+.revnotes ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px;line-height:1.5}
+
+/* Title page: Title and Written by side by side (Dec 9, 2026) */
+.tp-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.tp-field{display:flex;flex-direction:column;gap:4px;flex:1 1 220px;min-width:0}
+.tp-field input{width:100%}
+.titlepage{margin:2px 0 4px}
+.titlepage .tp-head{align-self:center;white-space:nowrap;padding-top:18px}
+.titlepage .tp-field:first-of-type{flex-grow:2}

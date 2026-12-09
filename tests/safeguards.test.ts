@@ -42,7 +42,7 @@ beforeAll(async () => {
   start();
   await settle();
   click('Load Last Resort (sample)'); await settle();
-  click('‹ Stories'); await settle();
+  click('‹ Library'); await settle();
 });
 
 describe('with a story open', () => {
@@ -82,7 +82,7 @@ describe('with a story open', () => {
   });
 
   it('a new pitch asks the same way', async () => {
-    click('‹ Stories'); await settle();
+    click('‹ Library'); await settle();
     type('pt', 'Another idea'); type('pi', 'Something new.');
     click('Start developing'); await settle();
     expect(text()).toContain('Developing this idea makes a new, separate story.');
@@ -94,7 +94,7 @@ describe('with a story open', () => {
 
 describe('Stop during a conversation', () => {
   it('stops the reply without changing the story', async () => {
-    click('Last Resort'); await settle();
+    (document.querySelector('[aria-label="Open Last Resort"]') as HTMLElement).click(); await settle(); // its card in the Library
     const lockedBefore = db().stories[db().current].locked.length;
     hold = true;
     type('composer', 'Make Polly funnier.'); click('Send'); await settle();

@@ -37,7 +37,7 @@ describe('Story COP run locally', () => {
 
   it('the sample loads and exports save as normal downloads', async () => {
     click('Load Last Resort (sample)'); await settle();
-    click('Export & save'); await settle();
+    click('Export'); await settle();
     click('Download the package (.md)'); await settle();
     click('Back up this story (.json)'); await settle();
     expect(downloads.map((d) => d.name)).toEqual(['Last-Resort-development.md', 'Last-Resort-storycop.json']);

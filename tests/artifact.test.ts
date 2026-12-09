@@ -16,7 +16,7 @@ async function settle() { for (let i = 0; i < 8; i++) await tick(); }
 interface W { p: Prototype; c: FakeClaude }
 let A: W, B: W; // A = original prototype, B = built artifact
 // Deliberate additions since the prototype (listed in tests/parity.test.ts) are left out.
-const ADDED = '.clearall, .confirmnew, .stopjob, .clearpages, .rename';
+const ADDED = '.clearall, .confirmnew, .stopjob, .clearpages, .rename, .revise';
 const app = (w: W) => { const el = w.p.win.document.getElementById('app').cloneNode(true) as HTMLElement; el.querySelectorAll(ADDED).forEach((x) => x.remove()); return el.innerHTML; };
 function click(w: W, match: string | RegExp) {
   const els = [...w.p.win.document.querySelectorAll('button')] as any[];
@@ -49,20 +49,23 @@ describe('the built artifact file', () => {
     expect(html).not.toMatch(/api\.anthropic\.com|apiKey|x-api-key/);
   });
 
-  it('opens on the same home screen as the prototype', () => { expect(app(B)).toBe(app(A)); });
+  // Every screen is redesigned on purpose (Dec 8, 2026): the built file is checked
+  // to open on the Library, and against the prototype by prompts and saved files.
+  it('opens on the Library', () => { expect(B.p.win.document.querySelector('.lib')).not.toBeNull(); expect(B.p.win.document.body.textContent).toContain('Your stories'); });
 
-  it('pitch, questions and build send the same prompts and draw the same screens', async () => {
+  it('pitch, questions and build send the same prompts', async () => {
     await both((w) => { type(w, 'pt', 'Last Resort'); type(w, 'pi', 'Freebie hunters own a crime ring.'); click(w, 'Start developing'); });
-    expect(app(B)).toBe(app(A));
     await both((w) => click(w, 'Build the story'));
-    expect(app(B)).toBe(app(A));
+    // The story workspace is redesigned on purpose (Dec 8, 2026), so from here on
+    // the prompts are compared, not the screens.
+    expect(B.p.win.document.querySelector('.ws')).not.toBeNull();
     expect(B.c.prompts.map((p) => p.prompt)).toEqual(A.c.prompts.map((p) => p.prompt));
     expect(B.c.prompts.map((p) => p.opts)).toEqual(A.c.prompts.map((p) => p.opts));
     expect(B.c.prompts.length).toBe(2);
   });
 
   it('saves files through the artifact the same way', async () => {
-    await both((w) => click(w, 'Export & save'));
+    click(A, 'Export & save'); click(B, 'Export'); await settle(); // renamed in the redesign
     await both((w) => click(w, 'Download the package (.md)'));
     expect(B.c.saved.map((s) => s.filename)).toEqual(['Last-Resort-development.md']);
     expect(B.c.saved[0].data).toBe(A.c.saved[0].data);
