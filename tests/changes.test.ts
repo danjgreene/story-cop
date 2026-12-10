@@ -65,7 +65,7 @@ describe('seeing changes in the workspace', () => {
   });
 
   it('the rail shows a dot on the stage that changed, and See it goes there and highlights it', async () => {
-    const beatsStep = [...document.querySelectorAll<HTMLElement>('.rail .step')].find((b) => b.title === 'Beats');
+    const beatsStep = [...document.querySelectorAll<HTMLElement>('.rail .step')].find((b) => b.querySelector('.stepname > span').textContent === 'Beats');
     expect(beatsStep.querySelector('.chgdot')).not.toBeNull();
     click('See it', $('.notice')); await settle();
     expect($('.stage h1').textContent).toBe('Beats');
@@ -107,7 +107,7 @@ describe('seeing changes in the workspace', () => {
 
   it('Saved · vN opens History too', async () => {
     (document.querySelector('.scrim') as HTMLElement)?.click(); await settle();
-    click(/^✓ Saved · v\d+$/); await settle();
+    click(/^✓ Saved$/); await settle();
     expect($('.sheet').getAttribute('aria-label')).toBe('History');
     ($('.scrim')).click(); await settle();
   });

@@ -27,6 +27,20 @@ const startRename = (st: Story) => { UI.menu = null; UI.rename = st.title; rende
 const toggleMenu = (name: string) => { UI.menu = UI.menu === name ? null : name; render(); };
 const item = (label: string, onclick: () => void, attrs: any = {}) => h('button', { type: 'button', role: 'menuitem', class: 'mitem', onclick, ...attrs }, label);
 
+// "Saved" brightens for a moment after each change, so you can see it happen
+// (Dec 9, 2026). The version number moved into the tooltip.
+let lastCount = -1, lastId = '';
+export function flashSaved() {
+  const el = document.querySelector('.tb-saved'); if (!el) return;
+  el.classList.remove('flash'); void (el as HTMLElement).offsetWidth; el.classList.add('flash');
+  setTimeout(() => el.classList.remove('flash'), 1200);
+}
+function savedLabel(st: Story) {
+  const n = (st.history || []).length; const changed = st.id === lastId && n !== lastCount; lastCount = n; lastId = st.id;
+  if (changed) setTimeout(flashSaved, 0);
+  return h('button', { type: 'button', class: 'link grey tb-saved small', title: 'Every change is saved in this browser (version ' + (st.version || 1) + '). Open History.', onclick: () => openSheet('history') }, '✓ Saved');
+}
+
 export function topBar(st: Story) {
   const titleMenu = UI.menu === 'title' ? h('div', { class: 'menu', role: 'menu', style: 'left:0' },
     item('Rename', () => startRename(st), { class: 'mitem rename' }),
@@ -46,7 +60,7 @@ export function topBar(st: Story) {
       titleMenu),
     h('span', { class: 'tb-frame small muted' }, st.frame ? frameText(st.frame) : ''),
     h('span', { style: 'flex:1' }),
-    h('button', { type: 'button', class: 'link grey tb-saved small', title: 'Every change is saved in this browser. Open History.', onclick: () => openSheet('history') }, '✓ Saved · v' + (st.version || 1)),
+    savedLabel(st),
     h('button', { type: 'button', class: 'btn', disabled: !(st.history && st.history.length) || !!UI.busy, onclick: () => { saveNow(); undo(); } }, 'Undo'),
     h('button', { type: 'button', class: 'btn wide-only' + (UI.historyOpen ? ' amber' : ''), onclick: () => openSheet('history') }, 'History'),
     h('button', { type: 'button', class: 'btn wide-only' + (UI.canonOpen ? ' amber' : ''), onclick: () => openSheet('canon') }, 'Canon'),

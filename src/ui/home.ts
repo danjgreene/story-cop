@@ -62,6 +62,8 @@ function clearAll(n: number) {
 // A top bar like the story workspace; two big actions (New idea, Bring in a
 // script or treatment) that open their form below; then your stories as cards
 // with how far along each one is.
+import { parseLines, pageStarts } from '../script/parse';
+import { pending } from '../story/revision';
 const STAGES = ['Spine', 'Movements', 'Beats', 'Questions', 'Scenes', 'Pages', 'Script'];
 const SAMPLE_INTRO = 'Last Resort is loaded where we left it. The spine, movements and beats are reviewed, so you\'re on step 4: the open questions. Pick one in the middle to work on it, or roll the dice on all of them.';
 
@@ -80,7 +82,7 @@ function when(at: number) {
   const y = new Date(now); y.setDate(now.getDate() - 1); if (d.toDateString() === y.toDateString()) return 'Yesterday';
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
-const openStory = (id: string) => { DB.current = id; saveDB(); UI.view = 'cop'; UI.opts = {}; UI.activeQ = null; UI.roll = null; UI.libMenu = false; render(); };
+const openStory = (id: string) => { DB.current = id; saveDB(); UI.view = 'cop'; UI.revOpen = undefined; UI.tpOpen = false; UI.opts = {}; UI.activeQ = null; UI.roll = null; UI.libMenu = false; render(); };
 const loadSample = () => { makeStory({ ...JSON.parse(JSON.stringify(SEED)), reviewed: { spine: true, movements: true, beats: true } }, 'Last Resort', SAMPLE_INTRO); UI.view = 'cop'; UI.zoom = 'questions'; UI.opts = {}; UI.activeQ = null; UI.libMenu = false; render(); };
 // The title and writer come from the script's title page when it has one, unless
 // the writer already typed them (Dec 9, 2026).
@@ -102,6 +104,18 @@ const dropAttrs = () => ({
 });
 const backupAll = () => backup(DB.stories, 'Story-COP-backup-' + new Date().toISOString().slice(0, 10) + '.json');
 
+// What a card says under the bars (Dec 9, 2026): the stage; for a script, its
+// length; and anything waiting on you (changes to review, open questions).
+function cardMeta(s: any, label: string) {
+  const bits: string[] = [label];
+  if (s.script != null) { const n = pageStarts(parseLines(s.script || '')).length; bits.push(n + (n === 1 ? ' page' : ' pages')); }
+  const wait = s.script != null ? pending(s).length : 0;
+  const open = s.open ? s.open.length : 0;
+  const flags = [wait ? h('span', { class: 'scard-flag' }, wait + (wait === 1 ? ' change' : ' changes') + ' to review') : null,
+    open ? h('span', { class: 'scard-flag', style: 'color:#E8A33D' }, open + ' open ' + (open === 1 ? 'question' : 'questions')) : null].filter(Boolean);
+  return h('div', { class: 'small muted scard-meta' }, h('span', null, bits.join(' · ')),
+    flags.length ? h('span', { class: 'scard-flags' }, flags) : null);
+}
 function storyCard(s: any) {
   const p = progress(s);
   return h('div', { class: 'scard' },
@@ -109,7 +123,7 @@ function storyCard(s: any) {
       h('div', { class: 'row', style: 'justify-content:space-between;flex-wrap:nowrap;gap:10px' }, h('span', { class: 'scard-title' }, s.title), h('span', { class: 'small muted' }, when(lastTouched(s)))),
       s.logline ? h('div', { class: 'scard-log' }, s.logline) : null,
       h('div', { class: 'bars', 'aria-hidden': 'true' }, STAGES.map((_, i) => h('span', { class: i < p.n ? 'on' : '' }))),
-      h('div', { class: 'small muted' }, p.label + (s.open && s.open.length && !s.script ? ' · ' + s.open.length + ' open' : ''))),
+      cardMeta(s, p.label)),
     h('button', { type: 'button', class: 'link grey small scard-del', onclick: () => { if (confirmDel === s.id) { delete DB.stories[s.id]; if (DB.current === s.id) DB.current = null; saveDB(); confirmDel = null; } else confirmDel = s.id; render(); } }, confirmDel === s.id ? 'Tap again to delete' : 'Delete'));
 }
 

@@ -47,6 +47,7 @@ export interface UIState {
   railMin?: boolean;
   edW?: number;
   revOpen?: boolean; // the tracked-changes panel unfolded (Dec 9, 2026)
+  tpOpen?: boolean; // the title page fields shown on the script stage (Dec 9, 2026)
   revGroups?: Record<string, boolean>;
   openThreads?: Record<string, boolean>;
   menu?: string | null;

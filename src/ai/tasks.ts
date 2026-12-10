@@ -62,9 +62,12 @@ export function send(opts: Take = {}) {
     const sc = stage === 'script' && st.script != null ? (scope(want) || scope('scene')) : null;
     const scr = !!sc;
     if (sc) pg = scriptContext(sc.where, st.script.slice(sc.from, sc.to), sc.selection) + SCRIPT_PLAN(sceneIndex(sceneRanges(st.script)));
-    const j = await ask(chatPrompt() + pg + (opts.take ? TAKE_FIRST : ''), scr ? SCH.chat.replace(/\}$/, ',"plan":[{"title":"","detail":"","scenes":[1]}]}') : SCH.chat, scr ? 'complex' : 'default');
+    const j = await ask(chatPrompt() + pg + (opts.take ? TAKE_FIRST : ''), scr ? SCH.chat.replace(/\}$/, ',"plan":[{"title":"","detail":"","scenes":[1]}],"questions":[""],"ready":false}') : SCH.chat, scr ? 'complex' : 'default');
     const plan = scr ? (Array.isArray(j.plan) ? j.plan : []).filter((x) => x && x.title).map((x) => ({ title: String(x.title), detail: String(x.detail || ''), scenes: (Array.isArray(x.scenes) ? x.scenes : []).map(Number).filter((n) => n > 0), on: true })) : [];
-    st.chat.push({ who: 'editor', at: Date.now(), stage, ...tk, text: (j.reply || '') + (j.cutOff ? '\n\n(My answer ran long and was cut off here. Say “go on” and I’ll continue' + (scr ? ', or ask for just the plan' : '') + '.)' : ''), affects: j.affects || '', changes: (j.changes || []).filter((c) => c && c.text).map((c) => ({ ...c, cid: uid(), state: 'pending' })), ...(plan.length ? { plan } : {}) }); saveDB();
+    // A plan is a draft until nothing is left to settle (Dec 9, 2026).
+    const questions = scr ? (Array.isArray(j.questions) ? j.questions : []).map((q) => String(q || '').trim()).filter(Boolean) : [];
+    const draft = plan.length ? { plan, ...(questions.length ? { questions } : {}), ...(j.ready === true && !questions.length ? { planReady: true } : {}) } : (questions.length ? { questions } : {});
+    st.chat.push({ who: 'editor', at: Date.now(), stage, ...tk, text: (j.reply || '') + (j.cutOff ? '\n\n(My answer ran long and was cut off here. Say “go on” and I’ll continue' + (scr ? ', or ask for just the plan' : '') + '.)' : ''), affects: j.affects || '', changes: (j.changes || []).filter((c) => c && c.text).map((c) => ({ ...c, cid: uid(), state: 'pending' })), ...draft }); saveDB();
   });
 }
 export function applyChange(c) {
@@ -165,7 +168,7 @@ export function reviseScript(note: string, kind: 'selection' | 'scene' | 'all') 
     const r = makeRevision(script, sc.from, sc.to, note, sc.where, j);
     UI.scriptNote = ''; clearAttached('script');
     if (!r.edits.length) { now.chat.push({ who: 'editor', stage: 'script', text: (r.summary || 'No changes needed.') + (r.dropped ? ' (I suggested ' + r.dropped + ' change(s) that did not match the script, so I left them out.)' : '') }); saveDB(); return; }
-    now.revision = r; saveDB();
+    now.revision = r; UI.revOpen = true; saveDB();
   }, { re: /"find"/g, total: 6, unit: 'Change', est: 60 });
 }
 export function importScript() {
@@ -244,6 +247,6 @@ export function makePlan(msg: any) {
     if (!edits.length) { now.chat.push({ who: 'editor', stage: 'script', text: 'I went through the scenes and found nothing to change for that plan.' + (dropped ? ' (' + dropped + ' suggested change(s) didn\u2019t match the script, so I left them out.)' : '') }); saveDB(); return; }
     now.revision = { note, where: jobs.length === 1 ? (jobs[0].s.n ? 'scene ' + jobs[0].s.n : 'the whole script') : jobs.length + ' scenes', summary: results.map((r) => r.summary).filter(Boolean).join(' '), edits, dropped,
       items: items.map((x) => ({ k: x.k, title: x.title })), scenes: jobs.map((j, i) => ({ n: j.s.n, text: results[i].summary || '' })).filter((x) => x.text) };
-    UI.mtab = 'story'; saveDB();
+    UI.mtab = 'story'; UI.revOpen = true; saveDB();
   }, { minor: true, est: 30 * Math.ceil(jobs.length / 3) });
 }

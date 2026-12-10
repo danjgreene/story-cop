@@ -13,14 +13,35 @@ function takeAction(st: Story, m) {
 
 // The changes the Editor proposes for the script, numbered, each with a box to
 // tick or untick, then "Make these changes" (Dec 8, 2026).
+// A plan starts as a draft (Dec 9, 2026): numbered, no checkboxes, with the
+// Editor's questions under it. Once the writer has answered and the Editor marks it
+// ready, or the writer presses "Use this plan", it becomes the checklist. Only the
+// newest plan is live; earlier ones say they were replaced.
+function questionsCard(m) {
+  if (!m.questions || !m.questions.length || m.planReady || m.planDone) return null;
+  return h('div', { class: 'planq' },
+    h('div', { class: 'label', style: 'color:#7FB2E5' }, m.questions.length === 1 ? 'A question for you' : 'Questions for you'),
+    h('ol', null, m.questions.map((q) => h('li', null, q))),
+    h('div', { class: 'small muted' }, 'Answer in the message box below, in your own words. Numbering your answers helps.'));
+}
 function planCard(st: Story, m) {
-  if (!m.plan || !m.plan.length) return null;
+  if (!m.plan || !m.plan.length) return questionsCard(m);
   const on = m.plan.filter((x) => x.on).length;
   const latest = m === [...st.chat].reverse().find((x) => x.plan);
   const waiting = pending(st).length > 0;
-  const open = latest && !m.planDone && st.script != null;
-  return h('div', { class: 'plan' },
-    h('div', { class: 'label', style: 'color:#E8A33D' }, m.planDone ? 'The plan · sent to the script' : 'Proposed changes'),
+  const live = latest && !m.planDone && st.script != null;
+  if (live && !m.planReady) return h('div', { style: 'display:flex;flex-direction:column;gap:8px' },
+    h('div', { class: 'plan draft' },
+      h('div', { class: 'label', style: 'color:#E8A33D' }, 'Proposed plan · draft'),
+      h('ol', null, m.plan.map((x, i) => h('li', null, h('span', { class: 'planitem' }, h('span', null, h('b', null, (i + 1) + '. ' + x.title), x.detail ? h('span', { class: 'small plandetail' }, x.detail) : null,
+        x.scenes.length ? h('span', { class: 'small muted' }, (x.scenes.length === 1 ? 'Scene ' : 'Scenes ') + x.scenes.join(', ')) : null))))),
+      h('div', { class: 'row', style: 'gap:8px' },
+        h('button', { type: 'button', class: 'btn', disabled: !!UI.busy, title: 'Turn this draft into the checklist now', onclick: () => { m.planReady = true; saveDB(); keepPlace(); } }, 'Use this plan'),
+        h('span', { class: 'small muted' }, m.questions && m.questions.length ? 'Or answer the questions below and I’ll settle the plan.' : 'Or tell me what to change, and I’ll revise it.'))),
+    questionsCard(m));
+  const open = live;
+  return h('div', { class: 'plan' + (latest || m.planDone ? '' : ' old') },
+    h('div', { class: 'label', style: 'color:#E8A33D' }, m.planDone ? 'The plan · sent to the script' : latest ? 'The plan · ready' : 'Earlier plan · replaced by a later one'),
     h('ol', null, m.plan.map((x, i) => h('li', { class: x.on ? '' : 'off' },
       h('label', { class: 'planitem' },
         open ? h('input', { type: 'checkbox', checked: x.on, 'aria-label': 'Include change ' + (i + 1), onchange: (e) => { x.on = e.target.checked; saveDB(); keepPlace(); } }) : null,
@@ -79,18 +100,22 @@ export function editorPane(st: Story) {
   const latestPlan = [...st.chat].reverse().find((x) => x.plan);
   UI.openThreads = UI.openThreads || {};
   const tkey = (g: number[]) => st.id + ':' + st.chat.indexOf(shown[g[0]]);
-  const isOpen = (g: number[], gi: number) => { const v = UI.openThreads[tkey(g)]; return v == null ? gi === groups.length - 1 : v; };
+  // Once the script exists, the old "Getting started" note starts folded: it
+  // describes where the story was then, not now (Dec 9, 2026).
+  const isOpen = (g: number[], gi: number) => { const v = UI.openThreads[tkey(g)]; return v == null ? gi === groups.length - 1 && !(st.script != null && shown[g[0]].who !== 'you') : v; };
   const threads = groups.map((g, gi) => {
     const ms = g.map((i) => shown[i]); const head = ms[0].who === 'you' ? ms[0] : null;
     const open = isOpen(g, gi);
     const plan = ms.find((m) => m.plan);
     const locks = ms.flatMap((m) => m.changes || []);
-    const needs = locks.some((c) => c.state === 'pending') || (plan && plan === latestPlan && !plan.planDone && st.script != null);
+    const asks = gi === groups.length - 1 && ms.some((m) => m.questions && m.questions.length && !m.planReady && !m.planDone);
+    const needs = asks || locks.some((c) => c.state === 'pending') || (plan && plan === latestPlan && !plan.planDone && st.script != null);
     const meta = [
       when(head ? head.at : ms[0].at),
       all && head && head.stage && STAGE_NAME[head.stage] ? STAGE_NAME[head.stage] : '',
       head && head.files && head.files.length ? '📎 ' + head.files.map((f) => f.name).join(', ') : '',
-      plan ? (plan.planResult ? 'Plan made · ' + plan.planResult.accepted + ' of ' + plan.planResult.of + ' changes accepted' : plan.planDone ? 'Plan sent to the script' : plan.plan.length + (plan.plan.length === 1 ? ' change proposed' : ' changes proposed')) : '',
+      plan ? (plan.planResult ? 'Plan made · ' + plan.planResult.accepted + ' of ' + plan.planResult.of + ' changes accepted' : plan.planDone ? 'Plan sent to the script' : plan !== latestPlan ? 'Plan replaced' : (plan.planReady ? 'Plan ready · ' : 'Draft plan · ') + plan.plan.length + (plan.plan.length === 1 ? ' change' : ' changes')) : '',
+      asks ? 'Questions for you' : '',
       locks.filter((c) => c.state === 'accepted').length ? locks.filter((c) => c.state === 'accepted').length + ' locked' : '',
       ms.some((m) => m.who === 'system') ? 'Story changed' : '',
     ].filter(Boolean);
@@ -111,7 +136,10 @@ export function editorPane(st: Story) {
       h('li', null, h('b', null, 'Don\'t know? Roll the dice '), 'and I\'ll decide for you. You can spin again, or say "I like it, but…". Undo steps back from anything.')),
     h('div', null, h('button', { type: 'button', class: 'btn', onclick: () => { st.seenGuide = true; saveDB(); render(); } }, 'Got it')));
   const CHIPS = { spine: ['Sharpen the hero\'s flaw', 'What is the theme really arguing?', 'Make the ending hurt more'], movements: ['Where does it sag?', 'Is the midpoint big enough?'], beats: ['Which beat feels unearned?', 'Where\'s the weakest cause-and-effect link?'], questions: ['Which question matters most?', 'Talk me through the clause idea'], scenes: ['Which scene could we cut?', 'Is the opening scene strong enough?'], pages: ['Punch up the dialogue', 'Is this too on-the-nose?'], script: ['Where does the script drag?', 'Is every character’s voice distinct?'] };
-  const chips = (CHIPS[UI.zoom] || []).map((c) => h('button', { type: 'button', class: 'chip', onclick: () => focusComposer(c) }, c));
+  // With the script written, the suggestions are about the script on every stage
+  // but Questions, and a reference stage says where changes happen (Dec 9, 2026).
+  const ref = st.script != null && UI.zoom !== 'script' && UI.zoom !== 'questions';
+  const chips = (CHIPS[ref ? 'script' : UI.zoom] || []).map((c) => h('button', { type: 'button', class: 'chip', onclick: () => focusComposer(c) }, c));
   // Docked on the right on wide screens; slides in at medium width; a full tab on a phone.
   return h('section', { class: 'editor', 'aria-label': 'Story editor', style: '--edw:' + ((UI.edW || 0.32) * 100).toFixed(1) + 'vw' },
     h('div', { class: 'edgrip', title: 'Drag to resize', 'aria-hidden': 'true', onpointerdown: startDrag }),
@@ -125,10 +153,11 @@ export function editorPane(st: Story) {
       hidden ? h('button', { type: 'button', class: 'link grey small', onclick: () => { UI.edAll = true; render(); } }, hidden + (hidden === 1 ? ' message' : ' messages') + ' from other stages · Show everything') : null,
       !shown.length ? h('div', { class: 'small muted' }, 'Nothing here yet about ' + (STAGE_NAME[UI.zoom] || 'this stage') + '. Ask, pitch, or give a note below.') : null,
       groups.length > 2 ? h('div', { class: 'row small muted', style: 'gap:10px' }, groups.length + ' exchanges', h('button', { type: 'button', class: 'link grey small', onclick: () => setAll(true) }, 'Open all'), h('button', { type: 'button', class: 'link grey small', onclick: () => setAll(false) }, 'Fold all')) : null,
-      threads, guide, UI.zoom === 'questions' && (UI.activeQ || UI.roll) ? null : status()), // a question's progress shows with the question
+      threads, guide,
+      ref ? h('div', { class: 'edref' }, (STAGE_NAME[UI.zoom] || 'This stage') + ' is reference now. Notes about the screenplay work best on the Script stage, where the Editor reads the pages. ', h('button', { type: 'button', class: 'link small', onclick: () => go('script') }, 'Go to the script')) : null, UI.zoom === 'questions' && (UI.activeQ || UI.roll) ? null : status()), // a question's progress shows with the question
     h('div', { class: 'ecompose', ...dropAttrs('chat') },
       h('div', { class: 'row', style: 'justify-content:space-between' },
-        h('label', { for: 'composer', style: 'font-weight:600;font-size:13px' }, 'Talk to your story editor'),
+        h('label', { for: 'composer', style: 'font-weight:600;font-size:13px' }, 'Talk to the Editor'),
         h('button', { type: 'button', class: 'qmark', 'aria-label': 'What is this box for?', 'aria-expanded': UI.showHelp ? 'true' : 'false', title: 'Pitch an idea, ask a question, or give a note. Decisions become “Lock this?” cards.', onclick: () => { UI.showHelp = !UI.showHelp; render(); } }, '?')),
       UI.showHelp ? h('div', { class: 'help' }, 'This is a conversation with your story editor. You can ', h('b', null, 'pitch an idea'), ' (“What if Donna signs instead of Gary?”), ', h('b', null, 'ask a question'), ' (“Why does the midpoint feel weak?”), or ', h('b', null, 'give a note'), ' (“Make Polly funnier”). I\'ll work it through with you. Any decision you make shows up as a “Lock this?” card, and nothing in the story changes until you accept it. Press the mic to talk instead of typing.') : null,
       chips.length ? h('div', { class: 'row', style: 'gap:6px' }, h('span', { class: 'small muted' }, 'Try:'), chips) : null,

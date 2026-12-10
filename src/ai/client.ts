@@ -15,7 +15,15 @@ export function compact(st: Story) {
     movements: st.movements.map((m, i) => ({ movement: i + 1, title: m.title, time: m.time, summary: m.summary, feel: m.feel, beats: m.beats })),
     LOCKED: st.locked.map((l) => l.text + (l.by === 'ai' ? ' [rolled by AI, kept by writer]' : '')),
     OPEN: st.open.map((o) => ({ id: o.id, question: o.q, mustAccomplish: o.job })), DEAD: st.dead, audienceLedger: st.ledger,
-    recentConversation: (st.chat || []).filter((m) => m.who !== 'system').slice(-8).map((m) => ({ who: m.who, text: m.text + filesNote(m.files) })) };
+    recentConversation: (st.chat || []).filter((m) => m.who !== 'system').slice(-8).map((m) => ({ who: m.who, text: m.text + filesNote(m.files) + planNote(m) })) };
+}
+// The Editor's plan and questions travel with its message, so a reply to a draft
+// is read against it (Dec 9, 2026).
+function planNote(m: any) {
+  let s = '';
+  if (m.plan && m.plan.length) s += '\n\n[' + (m.planDone ? 'Plan, carried out' : m.planReady ? 'Plan, ready' : 'Draft plan') + ':]\n' + m.plan.map((x, i) => (i + 1) + '. ' + x.title + (x.detail ? ': ' + x.detail : '') + (x.scenes && x.scenes.length ? ' (scenes ' + x.scenes.join(', ') + ')' : '')).join('\n');
+  if (m.questions && m.questions.length) s += '\n\n[Questions for the writer:]\n' + m.questions.map((q, i) => (i + 1) + '. ' + q).join('\n');
+  return s;
 }
 // Reading Claude's JSON answer. Forgiving since Dec 9, 2026: raw line breaks
 // inside strings, trailing commas, and an answer cut off part-way (a long reply

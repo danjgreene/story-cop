@@ -5,7 +5,7 @@
 // The editor is created once per story and kept across redraws, so a redraw
 // never loses your place, selection or undo steps.
 import { EditorState, StateField, StateEffect, RangeSetBuilder, type Extension } from '@codemirror/state';
-import { EditorView, Decoration, WidgetType, keymap, type DecorationSet } from '@codemirror/view';
+import { EditorView, Decoration, WidgetType, keymap, panels, type DecorationSet } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { search, searchKeymap, openSearchPanel, highlightSelectionMatches } from '@codemirror/search';
 import { parseLines, pageStarts, speaker, scenesOf, pageOfLine } from '../script/parse';
@@ -114,9 +114,15 @@ function flush() {
   if (view && cur() && cur().id === viewStory && saveScriptEdit(view.state.doc.toString())) onSaved();
 }
 
+// The Find & replace bar sits above the script's scroll box, outside the page, so
+// zooming the page never pushes it (or its Close button) out of view (Dec 9, 2026).
+export const findHost: HTMLElement = typeof document !== 'undefined' ? Object.assign(document.createElement('div'), { className: 'findhost' }) : (null as any);
+
 function extensions(): Extension[] {
   return [
-    history(), search({ top: true }), highlightSelectionMatches(),
+    history(), search({ top: true }), highlightSelectionMatches(), panels({ topContainer: findHost }),
+    // Plain-language labels for the Find & replace bar (Dec 9, 2026).
+    EditorState.phrases.of({ 'Find': 'Find', 'Replace': 'Replace with', 'next': 'Next', 'previous': 'Previous', 'all': 'Select all', 'match case': 'Match case', 'by word': 'Whole words', 'regexp': 'Pattern (regex)', 'replace': 'Replace', 'replace all': 'Replace all', 'close': 'Close' }),
     keymap.of([...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
     EditorView.lineWrapping, layoutField, revisionField,
     EditorView.contentAttributes.of({ 'aria-label': 'Screenplay', spellcheck: 'true', autocorrect: 'off', autocapitalize: 'sentences' }),

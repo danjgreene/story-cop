@@ -4,14 +4,15 @@
 import type { Story } from '../story/types';
 import { saveDB, cur } from '../story/db';
 import { startScript } from '../story/script';
-import { titlePageRow } from './titlePageRow';
+import { titlePageRow, titlePageLine } from './titlePageRow';
 import { parseLines, pageStarts, scenesOf, charactersOf, sceneRanges } from '../script/parse';
 import { UI } from './state';
 import { h } from './dom';
 import { render } from './refresh';
-import { scriptEditor, editorView, jumpToLine, highlight, openFind, currentLine, onRevisionAction, jumpToPos, hasSelection } from './scriptEditor';
+import { findHost, scriptEditor, editorView, jumpToLine, highlight, openFind, currentLine, onRevisionAction, jumpToPos, hasSelection } from './scriptEditor';
 import { pending, acceptEdit, rejectEdit, acceptAll, rejectAll, acceptSome, rejectSome, locate } from '../story/revision';
 import { focusComposer } from './common';
+import { flashSaved } from './topBar';
 
 onRevisionAction({ accept: acceptEdit, reject: rejectEdit });
 
@@ -32,7 +33,9 @@ function itemsOf(r): { k: number; title: string }[] {
 function reviewPanel(st: Story) {
   const r = st.revision; const wait = pending(st); if (!r || !wait.length) return null;
   UI.revGroups = UI.revGroups || {};
-  const open = UI.revOpen !== false;
+  // Open right after the Editor makes the changes; folded to one line when you
+  // come back to the story later, so the script gets the room (Dec 9, 2026).
+  const open = UI.revOpen === true;
   const scenes = sceneRanges(st.script || '');
   const sceneAt = (e) => { const p = locate(st.script || '', e); const sc = scenes.filter((x) => x.from <= p).pop(); return sc ? sc.n : 0; };
   const items = itemsOf(r);
@@ -64,6 +67,7 @@ function reviewPanel(st: Story) {
         h('span', { class: 'label', style: 'color:#6FC7B8' }, 'Tracked changes'),
         h('span', { class: 'revtotal' }, wait.length + (wait.length === 1 ? ' change' : ' changes') + ' to review' + (nScenes > 1 ? ' · ' + nScenes + ' scenes' : ''))),
       h('span', { style: 'flex:1' }),
+      open ? null : h('button', { type: 'button', class: 'btn sm', onclick: () => { UI.revOpen = true; render(); } }, 'Review'),
       h('button', { type: 'button', class: 'btn tealfill sm', disabled: !!UI.busy, onclick: acceptAll }, 'Accept all'),
       h('button', { type: 'button', class: 'btn sm', disabled: !!UI.busy, onclick: rejectAll }, 'Reject all')),
     open ? h('div', { class: 'revbody' },
@@ -148,7 +152,7 @@ function stats(text: string) { const o = outline(text); return o.starts.length +
 // count and the navigator without redrawing the editor.
 function afterSave() {
   const st = cur(); if (!st) return;
-  const v = document.querySelector('.tb-saved'); if (v) v.textContent = '✓ Saved · v' + (st.version || 1);
+  flashSaved();
   const s = document.querySelector('.scriptstats'); if (s) s.textContent = stats(st.script || '');
   const nav = document.querySelector('.scriptnav'); if (nav) nav.replaceWith(navigator(st));
 }
@@ -168,16 +172,17 @@ export function scriptStage(st: Story) {
     h('div', { class: 'row scripttools' },
       h('span', { class: 'small muted scriptstats' }, stats(st.script)),
       zoomCtl(),
+      UI.tpOpen ? null : titlePageLine(st),
       h('span', { style: 'flex:1' }),
       goTo(st),
       h('button', { type: 'button', class: 'btn', title: 'Find and replace (Ctrl+F)', onclick: openFind }, 'Find & replace'),
       // Revising happens in the conversation with the Editor (Dec 8, 2026).
       h('button', { type: 'button', class: 'btn amber', title: 'Talk it through, attach a critique, and get a plan of changes', onclick: () => focusComposer() }, 'Revise with the Editor')),
-    titlePageRow(st, 'st'),
+    UI.tpOpen ? titlePageRow(st, 'st') : null,
     reviewPanel(st),
     h('div', { class: 'scriptwrap' },
       navigator(st),
-      h('div', { class: 'scriptmain' },
+      h('div', { class: 'scriptmain' }, findHost,
         h('div', { class: 'paperwrap' }, h('div', { class: 'paper scriptpaper', style: UI.scriptZoom ? 'font-size:' + (14 * UI.scriptZoom) + 'px' : '' }, scriptEditor(st.script, st.id, afterSave, pending(st))))))];
 }
 

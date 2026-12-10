@@ -104,6 +104,12 @@ describe('stage 7: the script', () => {
   it('Find & replace opens the search panel', async () => {
     click('Find & replace'); await settle();
     expect(document.querySelector('.cm-search')).not.toBeNull();
+    // It sits above the page, not inside it, so zoom can't push it out of view,
+    // and Close dismisses it (Dec 9, 2026).
+    expect(document.querySelector('.scriptmain > .findhost .cm-search')).not.toBeNull();
+    expect(document.querySelector('.scriptpaper .cm-search')).toBeNull();
+    (document.querySelector('.cm-search button[name=close]') as HTMLElement).click(); await settle();
+    expect(document.querySelector('.cm-search')).toBeNull();
   });
 
   it('exports use the script once it exists', async () => {
@@ -113,13 +119,21 @@ describe('stage 7: the script', () => {
 
   it('stages 1–6 are reference only', async () => {
     click(/Beats/, $('.rail')); await settle();
-    expect($('.robar').textContent).toContain('The script is now the master copy');
+    // Said once, in the bar at the bottom (Dec 9, 2026 polish).
+    expect($('.robar')).toBeNull();
+    expect($('.stagefoot').textContent).toContain('the script is now the master copy');
+    // With the script written, the finished stages show as done in the rail, and
+    // the Editor points script notes to the Script stage (Dec 9, 2026 polish).
+    const dots = [...document.querySelectorAll('.rail .step .dot')];
+    expect(dots.filter((d, i) => i !== 3).every((d) => d.classList.contains('done'))).toBe(true);
+    expect($('.editor .edref').textContent).toContain('Beats is reference now');
+    expect($('.editor').textContent).toContain('Where does the script drag?');
     expect([...document.querySelectorAll('.stage button')].map((b) => b.textContent.trim())).not.toContain('Zoom out');
     expect($('.stagefoot').textContent).toContain('Back to the script');
     click(/Pages/, $('.rail')); await settle();
     expect($('.revise')).toBeNull();
     expect($('.clearpages')).toBeNull();
-    click('Back to the script'); await settle();
+    click(/^Back to the script/); await settle();
     expect($('.stage h1').textContent).toBe('Script');
   });
 
@@ -132,6 +146,6 @@ describe('stage 7: the script', () => {
     expect(nw.title).toBe(old.title + ' (new version)');
     expect(nw.script).toBeUndefined();
     expect(db().stories[old.id].script).toBe(old.script);
-    expect($('.robar')).toBeNull();
+    expect($('.stagefoot').textContent).not.toContain('Reference only');
   });
 });

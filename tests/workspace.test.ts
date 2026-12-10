@@ -29,8 +29,10 @@ describe('the story workspace', () => {
   it('has a top bar, a stage rail, the stage and the Editor', () => {
     expect($('.topbar')).not.toBeNull();
     expect($('.topbar').textContent).toContain('Last Resort');
-    expect($('.topbar').textContent).toMatch(/Saved · v\d+/);
-    expect([...document.querySelectorAll<HTMLElement>('.rail .step')].map((b) => b.title)).toEqual(['Spine', 'Movements', 'Beats', 'Questions', 'Scenes', 'Pages', 'Script', 'Canon']);
+    expect($('.topbar').textContent).toMatch(/✓ Saved/);
+    // Canon opens from the top bar only; the rail shows a styled label, not a browser tooltip (Dec 9, 2026 polish).
+    expect([...document.querySelectorAll<HTMLElement>('.rail .step .stepname > span:first-child')].map((b) => b.textContent)).toEqual(['Spine', 'Movements', 'Beats', 'Questions', 'Scenes', 'Pages', 'Script']);
+    expect([...document.querySelectorAll<HTMLElement>('.rail .step')].some((b) => b.title)).toBe(false);
     expect($('.stage h1')).not.toBeNull();
     expect($('.stagefoot .next')).not.toBeNull();
     expect($('.editor #composer')).not.toBeNull();

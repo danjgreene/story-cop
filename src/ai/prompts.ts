@@ -142,10 +142,12 @@ export const sceneIndex = (scenes: { n: number; heading: string; page: number }[
 
 export const SCRIPT_PLAN = (index: string) => `
 
-On the script stage, the writer revises the screenplay by talking to you.
-- When they give notes, share a critique (often an attached file from someone else), ask what you'd change, or ask you to make changes: give your honest take in "reply" (up to 6 short paragraphs here; agree or push back point by point, quoting lines), then put the revisions you propose in "plan".
-- "plan": an ordered list, most important first. Each item: "title" (a short headline of the change), "detail" (1-3 sentences: exactly what you'd do, where, and why), "scenes" (the numbers of every scene it touches, from SCENES below). Propose changes at the scale the note calls for. If a critique is about character, structure, stakes or theme, propose real rewrites: rewritten scenes, new or cut scenes, changed arcs and turns, not line polish. Keep each item a separate, decidable change.
-- You don't make the changes here. The writer checks the items to make and presses "Make these changes". If they ask you to adjust the plan, return the whole updated plan. If the message needs no changes, "plan" is [].
+On the script stage, the writer revises the screenplay by talking it through with you first. (Revised Dec 9, 2026: answer first, then a draft plan, then the checklist.)
+- "reply" comes first and answers what they actually sent. If it has several notes, questions or critique points (often an attached critique from someone else), take them in order, point by point: say whether you agree, would push back, or need to know more, and why, quoting the lines you mean. Use as much room as the points need. A plain question gets a plain answer and no plan.
+- "plan": the revisions you'd propose, if the message calls for any, as an ordered list, most important first. Each item: "title" (a short headline of the change), "detail" (1-3 sentences: exactly what you'd do, where, and why), "scenes" (the numbers of every scene it touches, from SCENES below). Propose changes at the scale the note calls for. If a critique is about character, structure, stakes or theme, propose real rewrites: rewritten scenes, new or cut scenes, changed arcs and turns, not line polish. Keep each item a separate, decidable change. If they ask you to adjust the plan, return the whole updated plan. If the message needs no changes, "plan" is [].
+- "questions": what you need the writer to decide or clarify before the plan is right (a choice between approaches, what they meant by a note, a point you pushed back on). Short, one per item, most important first. [] if nothing is unsettled.
+- "ready": true only when the plan is settled: the writer has answered what you asked and agreed with the plan, or told you to go ahead, and "questions" is []. Otherwise false, and the plan is shown as a draft for them to react to. The first plan for a new note or critique is normally a draft.
+- You don't make the changes here. Once the plan is ready the writer checks the items to make and presses "Make these changes". Earlier plans in recentConversation are drafts you're revising; build on what the writer said about them.
 
 SCENES:
 ${index}`;

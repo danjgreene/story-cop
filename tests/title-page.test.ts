@@ -60,6 +60,10 @@ describe('Title and Written by', () => {
   it('the script stage has separate Title and Written by fields', async () => {
     click(/Script/, document.querySelector('.rail')); await settle();
     click('Join the pages into one script'); await settle();
+    // The title page is one line in the tools row until you open it (Dec 9, 2026 polish).
+    expect($('#sttitle')).toBeNull();
+    expect($('.tp-line').textContent).toContain(story().title);
+    ($('.tp-line') as HTMLElement).click(); await settle();
     expect($('#sttitle').value).toBe(story().title);
     expect($('#stauthor').value).toBe('Dan Greene');
     // the title changes when you leave the field, as an undoable change

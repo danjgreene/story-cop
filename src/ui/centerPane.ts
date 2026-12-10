@@ -24,6 +24,10 @@ const mk = (key: string, base: string) => base + (isChanged(key) ? ' changed' : 
 export const STEPS = [['spine', 'Spine'], ['movements', 'Movements'], ['beats', 'Beats'], ['questions', 'Questions'], ['scenes', 'Scenes'], ['pages', 'Pages'], ['script', 'Script']];
 export function stepInfo(st: Story, id: string) {
   const rv = st.reviewed || {};
+  // Once the script exists the earlier stages are finished reference (Dec 9, 2026);
+  // only open questions still count, since answers you lock steer the script.
+  if (st.script != null && id === 'script') return { done: true, s: 'The master copy' };
+  if (st.script != null && id !== 'questions') return { done: true, s: 'Reference' };
   if (['spine', 'movements', 'beats'].includes(id)) return rv[id] ? { done: true, s: 'Reviewed' } : { done: false, s: st.stale ? 'Draft · needs a refresh' : 'Draft ready to review' };
   if (id === 'questions') return st.open.length ? { done: false, s: st.open.length + ' open' } : { done: true, s: 'All answered' };
   if (id === 'scenes') return !st.scenes.length ? { done: false, s: 'Not built yet' } : st.scenesStale ? { done: false, s: 'Needs a rebuild' } : rv.scenes ? { done: true, s: st.scenes.length + ' scenes · reviewed' } : { done: false, s: st.scenes.length + ' scenes to review' };
@@ -40,7 +44,7 @@ function nextCard(st: Story) {
   // Stage 7 (Dec 8, 2026): once the script exists, stages 1–6 are reference only.
   if (z === 'script') return st.script == null ? null : card('The script saves as you type. Undo and History keep each editing session.', B2('Export →', () => openSheet('export'), 'amber'));
   if (st.script != null && z === 'questions') return card('Answers you lock become canon, which the Editor follows in the script.', B2('Back to the script →', () => go('script'), 'amber'));
-  if (st.script != null) return card('Reference only: the script is now the master copy.', B2('Back to the script →', () => go('script'), 'amber'));
+  if (st.script != null) return card(h('span', null, 'Reference only: the script is now the master copy, so nothing here changes. ', h('span', { class: 'small muted', style: 'font-weight:400' }, 'To rework the story itself, start a new version from the title menu.')), B2('Back to the script →', () => go('script'), 'amber'));
   if (z === 'spine') return card('Does the spine feel right?', B2('Change something', () => focusComposer('About the spine: ')), B2('Yes, on to Movements →', () => approve('spine', 'movements'), 'amber'));
   if (z === 'movements') return card('Do the movements hold up?', B2('Change something', () => focusComposer('About the movements: ')), B2('Yes, on to Beats →', () => approve('movements', 'beats'), 'amber'));
   if (z === 'beats') return card('Do the beats work?', B2('Change something', () => focusComposer('About the beats: ')), n ? B2('Yes, on to the open questions (' + n + ') →', () => approve('beats', 'questions'), 'amber') : B2('Yes, on to Scenes →', () => approve('beats', 'scenes'), 'amber'));
@@ -93,15 +97,16 @@ const HINT = {
 
 // The stage rail: always visible on wide screens, numbers only at medium width.
 export function rail(st: Story) {
-  // The rail shrinks to numbers (Dec 9, 2026); hover a number for the stage's name.
+  // The rail shrinks to numbers (Dec 9, 2026); hover a number for the stage's name
+  // (a styled label beside it, not the browser's tooltip as well).
   return h('nav', { class: 'rail' + (UI.railMin ? ' min' : ''), 'aria-label': 'Stages' },
     h('div', { class: 'railtop' }, h('span', { class: 'label railhead' }, 'Stages'),
       h('button', { type: 'button', class: 'railtoggle', 'aria-label': UI.railMin ? 'Show stage names' : 'Shrink the stages to numbers', title: UI.railMin ? 'Show stage names' : 'Shrink to numbers', onclick: () => setRailMin(!UI.railMin) }, UI.railMin ? '»' : '«')),
     STEPS.map(([id, l], i) => { const inf = stepInfo(st, id);
-      return h('button', { type: 'button', class: 'step' + (UI.zoom === id ? ' on' : ''), 'aria-current': UI.zoom === id ? 'step' : null, title: l, onclick: () => go(id) },
+      return h('button', { type: 'button', class: 'step' + (UI.zoom === id ? ' on' : ''), 'aria-current': UI.zoom === id ? 'step' : null, onclick: () => go(id) },
         h('span', { class: 'dot' + (inf.done ? ' done' : '') }, inf.done ? '✓' : String(i + 1)), h('span', { class: 'stepname' }, h('span', { style: 'font-weight:600;display:block' }, l), h('span', { class: 's' }, inf.s)), UI.zoom !== id && stageHasChanges(id) ? h('span', { class: 'chgdot', title: 'Changed since you last looked' }) : null); }),
-    h('div', { class: 'raildiv' }),
-    h('button', { type: 'button', class: 'step canonbtn', title: 'Canon', onclick: () => openSheet('canon') }, h('span', { class: 'dot' }, '◆'), h('span', { class: 'stepname' }, h('span', { style: 'font-weight:600;display:block' }, 'Canon'), h('span', { class: 's' }, st.locked.length + ' locked'))));
+    // Canon opens from the top bar (and the phone tabs), not here too (Dec 9, 2026).
+  );
 }
 
 // The current stage.
@@ -110,7 +115,8 @@ export function stageMain(st: Story) {
   const pick = h('label', { class: 'stagepick' }, h('span', { class: 'sr' }, 'Stage'),
     h('select', { onchange: (e) => go(e.target.value) }, STEPS.map(([id, l], i) => { const o = h('option', { value: id }, 'Stage ' + (i + 1) + ' of ' + STEPS.length + ' · ' + l + ' (' + stepInfo(st, id).s + ')') as HTMLOptionElement; if (id === UI.zoom) o.selected = true; return o; })));
   const ro = st.script != null && UI.zoom !== 'script' && UI.zoom !== 'questions'; // reference only once the script exists (Dec 8, 2026)
-  const roBar = ro ? h('div', { class: 'robar' }, h('span', null, h('b', null, 'Reference. '), 'The script is now the master copy, so nothing here changes. To rework the story itself, start a new version from the title menu.'), h('button', { type: 'button', class: 'btn', onclick: () => go('script') }, 'Back to the script')) : null;
+  // Reference only: said once, in the bar at the bottom (Dec 9, 2026).
+  const roBar = null;
   const staleBar = !ro && st.stale && ['spine', 'movements', 'beats'].includes(UI.zoom) ? h('div', { class: 'stale' }, h('span', null, 'You\'ve made decisions since this was drafted, so it may be out of date.'), h('button', { type: 'button', class: 'btn amber', disabled: !!UI.busy, onclick: zoomOut }, 'Zoom out to update')) : null;
   const actions = ro ? null : h('div', { class: 'row' },
     ['spine', 'movements', 'beats', 'questions'].includes(UI.zoom) && st.script == null ? h('button', { type: 'button', class: 'btn' + (st.stale ? ' amber' : ''), disabled: !!UI.busy, onclick: zoomOut }, st.stale ? 'Zoom out (canon changed)' : 'Zoom out') : null,

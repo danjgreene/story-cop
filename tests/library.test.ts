@@ -53,6 +53,7 @@ describe('the Library', () => {
     expect(card.textContent).toContain('Today');
     expect(card.textContent).toContain('Stage 4 of 7 · Questions');
     expect(card.querySelectorAll('.bars span.on').length).toBe(4);
+    expect(card.querySelector('.scard-meta').textContent).toMatch(/\d+ open questions?/); // what's waiting on you (Dec 9, 2026)
   });
 
   it('the ⋯ menu opens the sample and Start over', async () => {

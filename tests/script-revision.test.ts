@@ -38,6 +38,9 @@ let plan: any[] = [
   { title: 'Make Chad colder', detail: 'He stops pretending to be their friend.', scenes: [1] },
   { title: 'Cut Gary’s echo', detail: 'It repeats Chad.', scenes: [1] },
 ];
+// The first plan for a critique is a draft with a question; once answered, it's ready (Dec 9, 2026).
+let questions: string[] = ['Colder how: rude, or just indifferent?'];
+let ready = false;
 const prompts: string[] = [];
 const sample = (prompt: string) => {
   prompts.push(prompt);
@@ -46,7 +49,7 @@ const sample = (prompt: string) => {
     const passage = task.slice(task.indexOf('PASSAGE:\n') + 9);
     return Promise.resolve({ text: JSON.stringify({ summary: 'Colder Chad.', edits: edits.filter((e) => passage.includes(e.find)) }) });
   }
-  if (task.includes('\nSCENES:\n')) return Promise.resolve({ text: JSON.stringify({ reply: 'The critique is right about Chad.', changes: [], affects: '', plan }) });
+  if (task.includes('\nSCENES:\n')) return Promise.resolve({ text: JSON.stringify({ reply: 'The critique is right about Chad.', changes: [], affects: '', plan, questions, ready }) });
   return Promise.resolve({ text: respond(prompt) });
 };
 const last = () => prompts[prompts.length - 1];
@@ -112,6 +115,43 @@ describe('revising the script with the Editor', () => {
     const latest = [...document.querySelectorAll('.plan')].pop();
     expect([...latest.querySelectorAll('li b')].map((b) => b.textContent)).toEqual(['1. Make Chad colder', '2. Cut Gary’s echo']);
     expect(latest.textContent).toContain('Scene 1');
+  });
+
+  it('the first plan is a draft: no checkboxes, the Editor’s questions under it, and it needs you', () => {
+    const latest = [...document.querySelectorAll('.plan')].pop();
+    expect(latest.classList.contains('draft')).toBe(true);
+    expect(latest.textContent).toContain('Proposed plan · draft');
+    expect(latest.querySelectorAll('input[type=checkbox]').length).toBe(0);
+    expect(document.body.textContent).not.toContain('Make these changes');
+    expect([...document.querySelectorAll('.planq li')].pop().textContent).toBe('Colder how: rude, or just indifferent?');
+    expect([...document.querySelectorAll('.thread')].pop().textContent).toContain('Needs you');
+    expect(last()).toContain('"questions"');
+  });
+
+  it('answering sends the draft and its questions back, and a settled plan becomes the checklist', async () => {
+    questions = []; ready = true;
+    type('composer', 'Indifferent. Go ahead.'); click('Send'); await settle();
+    const sent = (s: string) => JSON.stringify(s).slice(1, -1); // the conversation goes as JSON
+    expect(last()).toContain(sent('[Draft plan:]\n1. Make Chad colder: He stops pretending to be their friend. (scenes 1)'));
+    expect(last()).toContain(sent('[Questions for the writer:]\n1. Colder how: rude, or just indifferent?'));
+    const plans = [...document.querySelectorAll('.plan')];
+    expect(plans.pop().querySelectorAll('input[type=checkbox]').length).toBe(2);
+    expect(document.body.textContent).toContain('Make these changes');
+    // the earlier draft says it was replaced
+    expect(document.body.textContent).toContain('Plan replaced');
+  });
+
+  it('"Use this plan" turns a draft into the checklist without asking Claude', async () => {
+    questions = ['Anything else?']; ready = false;
+    type('composer', 'Another pass.'); click('Send'); await settle();
+    expect(document.body.textContent).not.toContain('Make these changes');
+    const n = prompts.length;
+    click('Use this plan'); await settle();
+    expect(prompts.length).toBe(n);
+    expect(story().chat.filter((m) => m.plan).pop().planReady).toBe(true);
+    expect(document.body.textContent).toContain('Make these changes');
+    expect(document.querySelector('.planq')).toBeNull();
+    questions = []; ready = true;
   });
 
   it('only the checked changes are made, scene by scene, as tracked changes', async () => {

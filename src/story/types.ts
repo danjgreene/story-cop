@@ -38,6 +38,8 @@ export interface ChatMessage {
   // The Editor's proposed script changes, and whether they were made (Dec 8, 2026).
   plan?: { title: string; detail: string; scenes: number[]; on: boolean }[];
   planDone?: boolean;
+  questions?: string[]; // what the Editor needs settled before the plan is ready (Dec 9, 2026)
+  planReady?: boolean; // a draft plan until the Editor or the writer says it's ready
   planResult?: { accepted: number; of: number };
   at?: number; // when it was said (Dec 9, 2026)
 }
