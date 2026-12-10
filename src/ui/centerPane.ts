@@ -16,6 +16,7 @@ import { questionsStage } from './questions';
 import { attachBtn, attachChips, dropAttrs } from './attach';
 import { setRailMin } from './layout';
 import { scriptStage } from './scriptStage';
+import { stopRead } from './tableRead';
 import { isChanged, stageHasChanges, seen } from './changes';
 
 const NEW = () => h('span', { class: 'chgtag' }, 'changed');
@@ -35,7 +36,7 @@ export function stepInfo(st: Story, id: string) {
   const n = Object.keys(st.pages || {}).length, t = st.movements.length;
   return { done: n >= t && t > 0, s: n ? n + ' of ' + t + ' movements written' : 'Not written yet' };
 }
-export function go(id: string) { if (id !== UI.zoom) seen(UI.zoom); if (UI.zoom !== 'questions') UI.lastZoom = UI.zoom; UI.zoom = id; UI.mtab = 'story'; UI.menu = null; render(); const c = document.querySelector('.stagescroll'); if (c) c.scrollTop = 0; }
+export function go(id: string) { if (id !== 'script') stopRead(); if (id !== UI.zoom) seen(UI.zoom); if (UI.zoom !== 'questions') UI.lastZoom = UI.zoom; UI.zoom = id; UI.mtab = 'story'; UI.menu = null; render(); const c = document.querySelector('.stagescroll'); if (c) c.scrollTop = 0; }
 function approve(id: string, next: string) { mutate('Reviewed: ' + id, (st) => { st.reviewed = st.reviewed || {}; st.reviewed[id] = true; }); go(next); }
 function nextCard(st: Story) {
   const B2 = (label, onclick, cls?) => h('button', { type: 'button', class: 'btn ' + (cls || ''), disabled: !!UI.busy, onclick }, label);

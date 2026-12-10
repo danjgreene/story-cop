@@ -12,6 +12,7 @@ import { setEditor } from './layout';
 import { openSheet } from './sheet';
 import { saveNow } from './scriptEditor';
 import { newVersion } from '../story/script';
+import { stopRead } from './tableRead';
 
 // Rename: the title becomes a text box with Save and Cancel.
 // Enter saves, Escape cancels; Undo brings the old title back.
@@ -53,7 +54,7 @@ export function topBar(st: Story) {
     item('Export', () => openSheet('export'), { class: 'mitem narrow-only' }),
     item('How this works', () => { st.seenGuide = false; saveDB(); UI.menu = null; UI.mtab = 'editor'; setEditor(true); })) : null;
   return h('header', { class: 'topbar' },
-    h('button', { type: 'button', class: 'link grey tb-lib', onclick: () => { saveNow(); UI.view = 'home'; UI.rename = null; UI.menu = null; UI.canonOpen = UI.exportOpen = UI.frameOpen = UI.historyOpen = false; UI.changed = []; UI.flash = null; UI.notice = null; render(); } }, '‹ ', h('span', { class: 'wide-only' }, 'Library')),
+    h('button', { type: 'button', class: 'link grey tb-lib', onclick: () => { saveNow(); stopRead(); UI.view = 'home'; UI.rename = null; UI.menu = null; UI.canonOpen = UI.exportOpen = UI.frameOpen = UI.historyOpen = false; UI.changed = []; UI.flash = null; UI.notice = null; render(); } }, '‹ ', h('span', { class: 'wide-only' }, 'Library')),
     h('span', { class: 'tb-div' }),
     UI.rename != null ? renameBox() : h('span', { class: 'tb-titlewrap' },
       h('button', { type: 'button', class: 'tb-title', 'aria-haspopup': 'menu', 'aria-expanded': UI.menu === 'title' ? 'true' : 'false', title: 'Rename, story frame', onclick: () => toggleMenu('title') }, h('span', { class: 'title' }, st.title), ' ▾'),

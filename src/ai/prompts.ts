@@ -172,3 +172,21 @@ Edits must not overlap. ${FOUNTAIN_RULES} Honor LOCKED canon; keep OPEN question
 
 PASSAGE:
 ${text}`;
+
+// The table read (added Dec 10, 2026): Claude directs one scene at a time for the
+// voices. The voices can't take acting notes, only the words, their punctuation
+// and a pace, so the direction is expressed through those, and the words stay
+// exactly as written (src/script/tableRead.ts checks this).
+export const TABLE_READ_LINES = '{"lines":[{"id":"","text":"","rate":1}]}';
+export const tableReadPrompt = (heading: string, lines: string) => `You are directing a table read of the screenplay. Text-to-speech voices will perform this scene: the NARRATOR reads the scene heading and the action, and each character reads their own lines. The voices can't take acting notes. They respond only to punctuation and pace, so shape each line's delivery with those, the way a good actor would play it given the scene, the parenthetical directions and the story so far.
+
+SCENE: ${heading}
+LINES (one per line: id | who | direction, if any | text):
+${lines}
+
+For each line return:
+- "id": the line's id, exactly.
+- "text": the same words, in the same order, with nothing added, removed or reworded. Change only punctuation, to shape the delivery: a comma or an ellipsis (…) for a pause or a hesitation, an em dash (—) for a cut-off or a sharp turn, a period to break a line into beats, "!" for force, "?" for a question the voice should lift. Don't add stage directions, names, sound words or capitals for emphasis.
+- "rate": the pace, from 0.8 (slow, heavy, tender, tired) through 1 (normal) to 1.3 (fast, excited, panicked, rattling on). Most lines are between 0.9 and 1.15.
+
+The narrator stays clear and even, a little slower for a moment that should land, a little quicker for action. Characters follow their parentheticals and the situation: play the subtext, not just the words. Return every line, in order.`;

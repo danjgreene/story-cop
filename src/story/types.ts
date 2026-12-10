@@ -71,6 +71,7 @@ export interface Story {
   seenGuide: boolean;
   frame: Frame | null;
   author?: string;
+  cast?: { narrator: { voice: string; rate: number }; chars: Record<string, { voice: string; rate: number }> }; // table read voices (Dec 10, 2026)
   // Stage 7 (Dec 8, 2026): the whole screenplay as Fountain text. Once it exists,
   // it is the master copy and stages 1–6 are reference only.
   script?: string;

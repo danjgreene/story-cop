@@ -15,6 +15,36 @@ import { cur } from '../story/db';
 
 export const setHighlight = StateEffect.define<string | null>();
 
+// The line being read aloud in a table read (Dec 10, 2026).
+const setReading = StateEffect.define<{ from: number; to: number } | null>();
+const readingField = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(d, tr) {
+    d = d.map(tr.changes);
+    for (const e of tr.effects) if (e.is(setReading)) {
+      if (!e.value) { d = Decoration.none; continue; }
+      const b = new RangeSetBuilder<Decoration>(); const n = tr.state.doc.lines;
+      for (let l = e.value.from; l <= Math.min(e.value.to, n - 1); l++) { const line = tr.state.doc.line(l + 1); b.add(line.from, line.from, Decoration.line({ class: 'cm-reading' })); }
+      d = b.finish();
+    }
+    return d;
+  },
+  provide: (f) => EditorView.decorations.from(f),
+});
+let pointerFn: ((line: number) => void) | null = null;
+export function onPointerLine(fn: (line: number) => void) { pointerFn = fn; }
+export function showReading(from: number | null, to: number | null) {
+  if (!view) return;
+  if (from == null) { view.dispatch({ effects: setReading.of(null) }); return; }
+  const line = view.state.doc.line(Math.min(view.state.doc.lines, from + 1));
+  view.dispatch({ effects: setReading.of({ from, to: to ?? from }) });
+  // Follow the reading inside the script's own scroll box only, so the page
+  // around it (tools, the table read bar) stays where it is.
+  const box = view.dom.closest('.paperwrap') as HTMLElement; if (!box) return;
+  const v = view;
+  v.requestMeasure({ read: () => { const r = box.getBoundingClientRect(); return v.documentTop + v.lineBlockAt(line.from).top - r.top - box.clientHeight / 3; }, write: (dy) => { if (Math.abs(dy) > 4) box.scrollTop += dy; } });
+}
+
 // ---- tracked changes from an AI revision (Dec 8, 2026, step 6) ----
 export const setRevision = StateEffect.define<Edit[]>();
 let revActions: { accept: (id: string) => void; reject: (id: string) => void } = { accept: () => {}, reject: () => {} };
@@ -124,7 +154,10 @@ function extensions(): Extension[] {
     // Plain-language labels for the Find & replace bar (Dec 9, 2026).
     EditorState.phrases.of({ 'Find': 'Find', 'Replace': 'Replace with', 'next': 'Next', 'previous': 'Previous', 'all': 'Select all', 'match case': 'Match case', 'by word': 'Whole words', 'regexp': 'Pattern (regex)', 'replace': 'Replace', 'replace all': 'Replace all', 'close': 'Close' }),
     keymap.of([...searchKeymap, ...historyKeymap, ...defaultKeymap, indentWithTab]),
-    EditorView.lineWrapping, layoutField, revisionField,
+    EditorView.lineWrapping, layoutField, revisionField, readingField,
+    // A plain click (not a drag-selection, not a tracked-change button) tells the
+    // table read where you clicked (Dec 10, 2026).
+    EditorView.domEventHandlers({ mouseup: (e, v) => { if ((e.target as HTMLElement).closest('.rv-ins')) return; setTimeout(() => { if (v.state.selection.main.empty && pointerFn) pointerFn(v.state.doc.lineAt(v.state.selection.main.head).number - 1); }, 0); } }),
     EditorView.contentAttributes.of({ 'aria-label': 'Screenplay', spellcheck: 'true', autocorrect: 'off', autocapitalize: 'sentences' }),
     EditorView.updateListener.of((u) => { if (u.docChanged) { clearTimeout(timer); timer = setTimeout(flush, 1200); } if (u.focusChanged && !u.view.hasFocus) flush(); }),
   ];
