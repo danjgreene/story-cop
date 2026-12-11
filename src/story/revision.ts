@@ -53,7 +53,12 @@ function finish(s: Story) {
   const plan = [...s.chat].reverse().find((m) => m.planDone && !m.planResult); if (plan) plan.planResult = { accepted: n, of: r.edits.length }; // shown on the exchange (Dec 9, 2026)
   s.chat.push({ who: 'system', at: Date.now(), text: 'Script revision "' + r.note + '" (' + r.where + '): accepted ' + n + ' of ' + r.edits.length + (r.edits.length === 1 ? ' change' : ' changes') + '.' + (n ? ' Undo or History can take them back.' : '') });
   delete s.revision;
+  if (n) { s.scriptChanged = true; roundDone = true; } // the story is checked against it (Dec 10, 2026)
 }
+// Called once a round of script changes is decided with at least one accepted.
+let roundDone = false; let onRound: (() => void) | null = null;
+export function onRevisionRound(fn: () => void) { onRound = fn; }
+function fireRound() { if (roundDone) { roundDone = false; if (onRound) setTimeout(onRound, 0); } }
 
 function apply(s: Story, e: Edit): boolean {
   const i = locate(s.script || '', e); if (i < 0) { e.state = 'rejected'; return false; }
@@ -67,10 +72,12 @@ function apply(s: Story, e: Edit): boolean {
 export function acceptEdit(id: string) {
   const st = cur(); const e = st && st.revision && st.revision.edits.find((x) => x.id === id); if (!e || e.state !== 'pending') return;
   mutate('Accepted a script change' + (e.why ? ': ' + e.why : ''), (s) => { const live = s.revision.edits.find((x) => x.id === id); apply(s, live); finish(s); });
+  fireRound();
 }
 export function rejectEdit(id: string) {
   const st = cur(); const e = st && st.revision && st.revision.edits.find((x) => x.id === id); if (!e || e.state !== 'pending') return;
   e.state = 'rejected'; finish(st); saveDB(); render();
+  fireRound();
 }
 export function acceptAll() {
   const st = cur(); if (!pending(st).length) return;
@@ -79,10 +86,12 @@ export function acceptAll() {
     s.revision.edits.filter((e) => e.state === 'pending').sort((a, b) => b.at - a.at).forEach((e) => apply(s, e));
     finish(s);
   });
+  fireRound();
 }
 export function rejectAll() {
   const st = cur(); if (!st || !st.revision) return;
   st.revision.edits.forEach((e) => { if (e.state === 'pending') e.state = 'rejected'; }); finish(st); saveDB(); render();
+  fireRound();
 }
 
 // Accept or reject a group of changes at once, such as everything for one plan
@@ -94,8 +103,10 @@ export function acceptSome(ids: string[], label: string) {
     s.revision.edits.filter((e) => want.has(e.id) && e.state === 'pending').sort((a, b) => b.at - a.at).forEach((e) => apply(s, e));
     finish(s);
   });
+  fireRound();
 }
 export function rejectSome(ids: string[]) {
   const st = cur(); if (!st || !st.revision) return;
   st.revision.edits.forEach((e) => { if (ids.includes(e.id) && e.state === 'pending') e.state = 'rejected'; }); finish(st); saveDB(); render();
+  fireRound();
 }

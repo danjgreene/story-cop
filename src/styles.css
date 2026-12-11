@@ -464,3 +464,16 @@ body.dragging *{pointer-events:none}
 .tr-where{white-space:nowrap;font-variant-numeric:tabular-nums}
 .tr-exp{border-top:1px solid #24364A;padding-top:8px;display:flex;flex-direction:column;gap:8px}
 .tr-exp input[type=checkbox]{width:auto;min-height:0}
+.scenelink{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #222;border-radius:0;color:inherit;font:inherit;cursor:pointer}
+.scenelink:hover{background:#1C1C1C}
+/* Story updates from the script (Dec 10, 2026) */
+.sc-panel{display:flex;flex-direction:column;gap:10px}
+.sc-status{gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border:1px solid #2F4A66;background:#16202B;border-radius:10px;color:#C9D9EA}
+.sc-list{display:flex;flex-direction:column;gap:8px}
+.sc-card{display:flex;flex-direction:column;gap:6px;padding:10px 14px;border:1px solid #2F4A66;border-radius:10px;background:#121820}
+.sc-now{color:#A39E94;text-decoration:line-through;text-decoration-color:rgba(232,120,120,.7)}
+.sc-new{color:#ECE6DA}
+.sc-new::before{content:'→ ';color:#7FB2E5}
+.sc-conflicts{padding:10px 14px;border:1px solid #5A4520;background:#1E1810;border-radius:10px;display:flex;flex-direction:column;gap:6px}
+.sc-conflicts ul{margin:0;padding-left:18px}
+.chgdot.drift{background:#7FB2E5}

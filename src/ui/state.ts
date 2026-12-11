@@ -48,6 +48,7 @@ export interface UIState {
   edW?: number;
   revOpen?: boolean; // the tracked-changes panel unfolded (Dec 9, 2026)
   read?: { open: boolean; state: string; direct?: boolean; castOpen?: boolean; from?: number; fromLine?: number; line?: number; pos?: number; total?: number; scene?: number; who?: string; msg?: string; finished?: boolean; expOpen?: boolean; exporting?: boolean; notes?: boolean }; // the table read (Dec 10, 2026)
+  checking?: string | null; checkMsg?: string; // the story check running for this story id, and what it found (Dec 10, 2026)
   tpOpen?: boolean; // the title page fields shown on the script stage (Dec 9, 2026)
   revGroups?: Record<string, boolean>;
   openThreads?: Record<string, boolean>;

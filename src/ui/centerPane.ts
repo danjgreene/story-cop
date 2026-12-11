@@ -17,6 +17,11 @@ import { attachBtn, attachChips, dropAttrs } from './attach';
 import { setRailMin } from './layout';
 import { scriptStage } from './scriptStage';
 import { stopRead } from './tableRead';
+import { checkPanel } from './storyCheckPanel';
+import { pendingUpdates } from '../story/storyCheck';
+import { checkStory } from '../ai/storyCheck';
+import { jumpToLine } from './scriptEditor';
+import { parseLines, pageStarts, scenesOf } from '../script/parse';
 import { isChanged, stageHasChanges, seen } from './changes';
 
 const NEW = () => h('span', { class: 'chgtag' }, 'changed');
@@ -28,6 +33,9 @@ export function stepInfo(st: Story, id: string) {
   // Once the script exists the earlier stages are finished reference (Dec 9, 2026);
   // only open questions still count, since answers you lock steer the script.
   if (st.script != null && id === 'script') return { done: true, s: 'The master copy' };
+  if (st.script != null && id === 'scenes') { const n = scenesOf(parseLines(st.script), [], 0).length; return { done: true, s: n + (n === 1 ? ' scene' : ' scenes') + ' in the script' }; }
+  if (st.script != null && id === 'pages') return { done: true, s: 'In the script' };
+  if (st.script != null && ['spine', 'movements', 'beats'].includes(id)) { const n = pendingUpdates(st, id).length; return n ? { done: false, s: n + (n === 1 ? ' update' : ' updates') + ' from the script' } : { done: true, s: st.scriptChanged ? 'Reference · script changed' : 'Reference' }; }
   if (st.script != null && id !== 'questions') return { done: true, s: 'Reference' };
   if (['spine', 'movements', 'beats'].includes(id)) return rv[id] ? { done: true, s: 'Reviewed' } : { done: false, s: st.stale ? 'Draft · needs a refresh' : 'Draft ready to review' };
   if (id === 'questions') return st.open.length ? { done: false, s: st.open.length + ' open' } : { done: true, s: 'All answered' };
@@ -43,9 +51,15 @@ function nextCard(st: Story) {
   const card = (q, ...btns) => h('div', { class: 'next' }, h('div', { style: 'font-weight:600' }, q), h('div', { class: 'row' }, btns));
   const z = UI.zoom, n = st.open.length;
   // Stage 7 (Dec 8, 2026): once the script exists, stages 1–6 are reference only.
-  if (z === 'script') return st.script == null ? null : card('The script saves as you type. Undo and History keep each editing session.', B2('Export →', () => openSheet('export'), 'amber'));
+  if (z === 'script') {
+    if (st.script == null) return null;
+    // The story check, from the script stage too (Dec 10, 2026).
+    const n = pendingUpdates(st).length;
+    const msg = UI.checking === st.id ? 'Checking the story against the script…' : st.scriptChanged ? 'The script saves as you type. It has changed since the story was last checked against it.' : n ? n + (n === 1 ? ' suggested story update' : ' suggested story updates') + ' from the script ' + (n === 1 ? 'is' : 'are') + ' waiting on the stages marked in the rail.' : UI.checkMsg ? UI.checkMsg : 'The script saves as you type. Undo and History keep each editing session.';
+    return card(msg, st.scriptChanged && UI.checking !== st.id ? B2('Check the story', () => checkStory()) : null, B2('Export →', () => openSheet('export'), 'amber'));
+  }
   if (st.script != null && z === 'questions') return card('Answers you lock become canon, which the Editor follows in the script.', B2('Back to the script →', () => go('script'), 'amber'));
-  if (st.script != null) return card(h('span', null, 'Reference only: the script is now the master copy, so nothing here changes. ', h('span', { class: 'small muted', style: 'font-weight:400' }, 'To rework the story itself, start a new version from the title menu.')), B2('Back to the script →', () => go('script'), 'amber'));
+  if (st.script != null) return card(h('span', null, ['scenes', 'pages'].includes(z) ? 'Reference only: the script is now the master copy, and this follows it. ' : 'Reference only: the script is now the master copy. This changes only through updates from the script that you accept. ', h('span', { class: 'small muted', style: 'font-weight:400' }, 'To rework the story itself, start a new version from the title menu.')), B2('Back to the script →', () => go('script'), 'amber'));
   if (z === 'spine') return card('Does the spine feel right?', B2('Change something', () => focusComposer('About the spine: ')), B2('Yes, on to Movements →', () => approve('spine', 'movements'), 'amber'));
   if (z === 'movements') return card('Do the movements hold up?', B2('Change something', () => focusComposer('About the movements: ')), B2('Yes, on to Beats →', () => approve('movements', 'beats'), 'amber'));
   if (z === 'beats') return card('Do the beats work?', B2('Change something', () => focusComposer('About the beats: ')), n ? B2('Yes, on to the open questions (' + n + ') →', () => approve('beats', 'questions'), 'amber') : B2('Yes, on to Scenes →', () => approve('beats', 'scenes'), 'amber'));
@@ -105,9 +119,19 @@ export function rail(st: Story) {
       h('button', { type: 'button', class: 'railtoggle', 'aria-label': UI.railMin ? 'Show stage names' : 'Shrink the stages to numbers', title: UI.railMin ? 'Show stage names' : 'Shrink to numbers', onclick: () => setRailMin(!UI.railMin) }, UI.railMin ? '»' : '«')),
     STEPS.map(([id, l], i) => { const inf = stepInfo(st, id);
       return h('button', { type: 'button', class: 'step' + (UI.zoom === id ? ' on' : ''), 'aria-current': UI.zoom === id ? 'step' : null, onclick: () => go(id) },
-        h('span', { class: 'dot' + (inf.done ? ' done' : '') }, inf.done ? '✓' : String(i + 1)), h('span', { class: 'stepname' }, h('span', { style: 'font-weight:600;display:block' }, l), h('span', { class: 's' }, inf.s)), UI.zoom !== id && stageHasChanges(id) ? h('span', { class: 'chgdot', title: 'Changed since you last looked' }) : null); }),
+        h('span', { class: 'dot' + (inf.done ? ' done' : '') }, inf.done ? '✓' : String(i + 1)), h('span', { class: 'stepname' }, h('span', { style: 'font-weight:600;display:block' }, l), h('span', { class: 's' }, inf.s)), pendingUpdates(st, id).length ? h('span', { class: 'chgdot drift', title: 'Suggested updates from the script' }) : UI.zoom !== id && stageHasChanges(id) ? h('span', { class: 'chgdot', title: 'Changed since you last looked' }) : null); }),
     // Canon opens from the top bar (and the phone tabs), not here too (Dec 9, 2026).
   );
+}
+
+// The script's scenes, read from its scene headings; click one to go there.
+function scriptScenes(st: Story) {
+  const els = parseLines(st.script || ''); const starts = pageStarts(els);
+  const sc = scenesOf(els, starts, (st.script || '').split('\n').length - 1);
+  if (!sc.length) return h('div', { class: 'small muted' }, 'The script has no scene headings yet.');
+  return [h('div', { class: 'small muted' }, sc.length + (sc.length === 1 ? ' scene' : ' scenes') + ' in the script, from its scene headings. Click one to go there.'),
+    h('div', null, sc.map((x) => h('button', { type: 'button', class: 'beat scenelink', onclick: () => { go('script'); setTimeout(() => jumpToLine(x.line), 0); } },
+      h('span', { class: 'n' }, x.n), h('span', null, h('b', { style: 'font-weight:600' }, x.heading), h('span', { class: 'small muted' }, ' · p. ' + x.page)))))];
 }
 
 // The current stage.
@@ -116,8 +140,9 @@ export function stageMain(st: Story) {
   const pick = h('label', { class: 'stagepick' }, h('span', { class: 'sr' }, 'Stage'),
     h('select', { onchange: (e) => go(e.target.value) }, STEPS.map(([id, l], i) => { const o = h('option', { value: id }, 'Stage ' + (i + 1) + ' of ' + STEPS.length + ' · ' + l + ' (' + stepInfo(st, id).s + ')') as HTMLOptionElement; if (id === UI.zoom) o.selected = true; return o; })));
   const ro = st.script != null && UI.zoom !== 'script' && UI.zoom !== 'questions'; // reference only once the script exists (Dec 8, 2026)
-  // Reference only: said once, in the bar at the bottom (Dec 9, 2026).
-  const roBar = null;
+  // Reference only: said once, in the bar at the bottom (Dec 9, 2026). Spine,
+  // Movements and Beats show suggested updates from the script (Dec 10, 2026).
+  const roBar = ro && ['spine', 'movements', 'beats'].includes(UI.zoom) ? checkPanel(st, UI.zoom) : null;
   const staleBar = !ro && st.stale && ['spine', 'movements', 'beats'].includes(UI.zoom) ? h('div', { class: 'stale' }, h('span', null, 'You\'ve made decisions since this was drafted, so it may be out of date.'), h('button', { type: 'button', class: 'btn amber', disabled: !!UI.busy, onclick: zoomOut }, 'Zoom out to update')) : null;
   const actions = ro ? null : h('div', { class: 'row' },
     ['spine', 'movements', 'beats', 'questions'].includes(UI.zoom) && st.script == null ? h('button', { type: 'button', class: 'btn' + (st.stale ? ' amber' : ''), disabled: !!UI.busy, onclick: zoomOut }, st.stale ? 'Zoom out (canon changed)' : 'Zoom out') : null,
@@ -130,6 +155,12 @@ export function stageMain(st: Story) {
   else if (UI.zoom === 'beats') { const tags = {}; (st.structCheck && !st.structCheck.stale ? st.structCheck.items : []).forEach((it) => { if (it.n) (tags[it.n] = tags[it.n] || []).push(it); });
     body = [structPanel(st), st.movements.map((m, i) => h('div', null, h('div', { style: 'font-weight:600;margin:6px 0' }, (i + 1) + '. ' + m.title + ' ', h('span', { class: 'small muted' }, m.time + ' min')), (m.beats || []).map((b) => h('div', { class: mk('beat:' + b.n, 'beat'), id: 'beat-' + b.n }, h('span', { class: 'n' }, b.n), h('span', null, b.t, isChanged('beat:' + b.n) ? NEW() : null, (tags[b.n] || []).map((it) => h('span', { class: 'stat stat-' + it.status, style: 'margin-left:8px;display:inline-block' }, it.beat)))))))]; }
   else if (UI.zoom === 'questions') body = questionsStage(st);
+  // Once the script exists, Scenes lists the script's own scenes and Pages points
+  // to the script: no AI, always current (Dec 10, 2026).
+  else if (UI.zoom === 'scenes' && st.script != null) body = scriptScenes(st);
+  else if (UI.zoom === 'pages' && st.script != null) body = h('div', { class: 'card', style: 'display:flex;flex-direction:column;gap:10px;max-width:720px' },
+    h('b', null, 'Your pages are now the script'), h('div', null, 'The pages from each movement were joined into the script, and that’s where they live and change now.'),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn amber', onclick: () => go('script') }, 'Open the script')));
   else if (UI.zoom === 'scenes') body = st.scenes.length ? st.movements.map((m, i) => h('div', null, h('div', { style: 'font-weight:600;margin:8px 0 4px' }, (i + 1) + '. ' + m.title), st.scenes.filter((s) => Number(s.m) === i + 1).map((s) => h('div', { class: mk('scene:' + s.n, 'beat'), id: 'scene-' + s.n }, h('span', { class: 'n' }, s.n), h('span', null, h('b', { style: 'font-weight:600' }, s.slug), s.does ? ' · ' + s.does : '', isChanged('scene:' + s.n) ? NEW() : null)))))
     : null;
   else if (UI.zoom === 'script') body = scriptStage(st);

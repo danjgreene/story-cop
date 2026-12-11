@@ -71,6 +71,8 @@ export interface Story {
   seenGuide: boolean;
   frame: Frame | null;
   author?: string;
+  scriptChanged?: boolean; // the script changed since the story was last checked against it (Dec 10, 2026)
+  storyCheck?: import('./storyCheck').StoryCheck; // suggested story updates from that check
   cast?: { narrator: { voice: string; rate: number }; chars: Record<string, { voice: string; rate: number }> }; // table read voices (Dec 10, 2026)
   // Stage 7 (Dec 8, 2026): the whole screenplay as Fountain text. Once it exists,
   // it is the master copy and stages 1–6 are reference only.

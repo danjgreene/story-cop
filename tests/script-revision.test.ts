@@ -182,7 +182,9 @@ describe('revising the script with the Editor', () => {
     expect(story().revision).toBeUndefined();
     expect(story().script).toContain(OLD2);
     expect($('.review')).toBeNull();
-    expect(story().chat.pop().text).toMatch(/accepted 1 of 2 changes/);
+    expect(story().chat.some((m) => /accepted 1 of 2 changes/.test(m.text))).toBe(true);
+    // A round with an accepted change marks the script changed and checks the story against it (Dec 10, 2026).
+    expect(story().chat.some((m) => /^Checked the story against the script/.test(m.text))).toBe(true);
   });
 
   // The review panel (Dec 9, 2026): changes grouped by plan item, one line each,

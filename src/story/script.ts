@@ -22,7 +22,7 @@ export function saveScriptEdit(text: string, now = Date.now()) {
     st.history.push({ label: EDIT_LABEL, data: copy, at: now }); if (st.history.length > 30) st.history.shift();
     st.version = (st.version || 1) + 1;
   } else last.at = now;
-  st.script = text; saveDB(); return true;
+  st.script = text; st.scriptChanged = true; saveDB(); return true;
 }
 
 // "Start a new version from this story": a copy with stages 1–6 open again and

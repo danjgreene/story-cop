@@ -59,7 +59,8 @@ function type(w: World, id: string, value: string) {
 // - .stopjob: the Stop button on running AI jobs (Dec 8, 2026; tests/safeguards.test.ts)
 // .titlepage: Title and Written by on the script stage (Dec 9, 2026; tests/title-page.test.ts)
 // - .tr-bar: the table read bar above the script (Dec 10, 2026; tests/table-read.test.ts)
-const ADDED = '.clearall, .confirmnew, .stopjob, .clearpages, .rename, .revise, .titlepage, .tr-bar';
+// - .sc-panel: suggested story updates from the script on Spine, Movements and Beats (Dec 10, 2026; tests/story-check.test.ts)
+const ADDED = '.clearall, .confirmnew, .stopjob, .clearpages, .rename, .revise, .titlepage, .tr-bar, .sc-panel';
 const html = (w: World) => {
   const app = w.doc.getElementById('app').cloneNode(true) as HTMLElement;
   app.querySelectorAll(ADDED).forEach((el) => el.remove());

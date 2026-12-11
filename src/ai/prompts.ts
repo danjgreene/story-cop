@@ -190,3 +190,30 @@ For each line return:
 - "rate": the pace, from 0.8 (slow, heavy, tender, tired) through 1 (normal) to 1.3 (fast, excited, panicked, rattling on). Most lines are between 0.9 and 1.15.
 
 The narrator stays clear and even, a little slower for a moment that should land, a little quicker for action. Characters follow their parentheticals and the situation: play the subtext, not just the words. Return every line, in order.`;
+
+// Checking the story against the script (added Dec 10, 2026). The script is the
+// master copy; the story documents are brought in step with it, as suggestions
+// the writer accepts one by one. Canon (LOCKED) is never rewritten: a clash with
+// it is flagged for the writer instead.
+export const STORY_CHECK = '{"summary":"","updates":[{"kind":"beat","n":1,"key":"","field":"","text":"","why":""}],"conflicts":[{"text":""}]}';
+export const storyCheckPrompt = (script: string) => `The screenplay below is the master copy of this story. It has been revised since the story documents in STORY STATE (logline, spine, movements and beats) were written. Compare them, and suggest the updates that would make the story documents describe the movie the script now tells.
+
+Rules:
+- The script is the truth. Suggest changes to the story documents only, never to the script.
+- Suggest an update only where a document no longer matches what the script does: an event that changed, moved, was added or was cut; a character goal or ending that shifted; a movement whose summary no longer fits. Ignore differences of wording, detail or emphasis. If everything still matches, return no updates.
+- Keep each document's own style and length: a beat stays one short line, a summary stays a summary.
+- Never rewrite LOCKED decisions. If the script now contradicts one, or contradicts the theme or central question, add it to "conflicts" in one plain sentence for the writer to decide. Don't suggest an update for it.
+- "why" says in one short sentence what in the script prompted the update (name the scene).
+
+Kinds of update:
+- "logline": "text" is the new logline.
+- "spine": "key" is the spine line's label exactly as in STORY STATE; "text" is its new wording.
+- "movement": "n" is the movement number; "field" is "title", "summary" or "feel"; "text" is the new wording.
+- "beat": "n" is the beat number; "text" is the beat's new wording.
+- "beat-add": "n" is the number of the beat the new one goes after (0 for the very start); "text" is the new beat.
+- "beat-cut": "n" is the number of the beat that no longer happens; "text" is "".
+
+"summary": two or three sentences on how the script has moved away from the story documents, or that they still match.
+
+SCREENPLAY:
+${script}`;
