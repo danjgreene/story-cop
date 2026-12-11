@@ -2,7 +2,9 @@
 // (Rename, Story frame), save status, Undo, Canon, Export, Editor (at medium and
 // narrow widths) and More. (Dec 8, 2026: docs/ux-plan.md, step 1.)
 import type { Story } from '../story/types';
-import { cur, saveDB } from '../story/db';
+import { cur, saveDB, saveState } from '../story/db';
+import { backup } from '../story/backup';
+import { fileBase } from '../export/fountain';
 import { undo, mutate } from '../story/store';
 import { frameText } from '../story/frame';
 import { UI } from './state';
@@ -39,6 +41,7 @@ export function flashSaved() {
 function savedLabel(st: Story) {
   const n = (st.history || []).length; const changed = st.id === lastId && n !== lastCount; lastCount = n; lastId = st.id;
   if (changed) setTimeout(flashSaved, 0);
+  if (!saveState.ok) return h('button', { type: 'button', class: 'link tb-saved tb-unsaved small', title: 'This browser’s storage is full, so recent changes aren’t saved. Click to back up this story to a file.', onclick: () => backup({ [st.id]: st }, fileBase(st.title) + '-storycop.json') }, '⚠ Not saved · Back up');
   return h('button', { type: 'button', class: 'link grey tb-saved small', title: 'Every change is saved in this browser (version ' + (st.version || 1) + '). Open History.', onclick: () => openSheet('history') }, '✓ Saved');
 }
 
@@ -46,7 +49,7 @@ export function topBar(st: Story) {
   const titleMenu = UI.menu === 'title' ? h('div', { class: 'menu', role: 'menu', style: 'left:0' },
     item('Rename', () => startRename(st), { class: 'mitem rename' }),
     item('Story frame…', () => openSheet('frame', st), { title: 'Edit the story frame' }),
-    item('Start a new version from this story', () => { saveNow(); UI.menu = null; newVersion(); UI.zoom = 'spine'; UI.changed = []; UI.notice = null; render(); }, { title: 'A copy with stages 1–6 open for development again. This story and its script stay as they are.' }),
+    item('Start a new version from this story', () => { saveNow(); UI.menu = null; stopRead(); newVersion(); UI.zoom = 'spine'; UI.changed = []; UI.notice = null; render(); }, { title: 'A copy with stages 1–6 open for development again. This story and its script stay as they are.' }),
     h('div', { class: 'small muted', style: 'padding:6px 12px 8px;max-width:280px' }, st.frame ? frameText(st.frame) : 'No story frame set yet.')) : null;
   const moreMenu = UI.menu === 'more' ? h('div', { class: 'menu', role: 'menu', style: 'right:0' },
     item('History', () => openSheet('history'), { class: 'mitem narrow-only' }),

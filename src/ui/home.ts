@@ -82,7 +82,7 @@ function when(at: number) {
   const y = new Date(now); y.setDate(now.getDate() - 1); if (d.toDateString() === y.toDateString()) return 'Yesterday';
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
-const openStory = (id: string) => { DB.current = id; saveDB(); UI.view = 'cop'; UI.revOpen = undefined; UI.tpOpen = false; UI.checkMsg = ''; UI.opts = {}; UI.activeQ = null; UI.roll = null; UI.libMenu = false; render(); };
+const openStory = (id: string) => { DB.current = id; saveDB(); UI.view = 'cop'; if (DB.stories[id] && DB.stories[id].script != null) UI.zoom = 'script'; UI.revOpen = undefined; UI.tpOpen = false; UI.checkMsg = ''; UI.opts = {}; UI.activeQ = null; UI.roll = null; UI.libMenu = false; render(); };
 const loadSample = () => { makeStory({ ...JSON.parse(JSON.stringify(SEED)), reviewed: { spine: true, movements: true, beats: true } }, 'Last Resort', SAMPLE_INTRO); UI.view = 'cop'; UI.zoom = 'questions'; UI.opts = {}; UI.activeQ = null; UI.libMenu = false; render(); };
 // The title and writer come from the script's title page when it has one, unless
 // the writer already typed them (Dec 9, 2026).

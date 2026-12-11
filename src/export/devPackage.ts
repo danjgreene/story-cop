@@ -13,7 +13,7 @@ export function devPackage(st: Story) {
     '', '## What the audience knows, and when', ...st.ledger.map((r) => '- **' + r.at + ':** the audience knows ' + r.aud + '; the characters know ' + r.them), '', '## Rejected ideas', ...(st.dead.length ? st.dead.map((d) => '- ' + d) : ['- None']), '');
   if (st.scenes.length) L.push('## Scene list', ...st.scenes.map((s) => s.n + '. ' + s.slug + (s.does ? ': ' + s.does : '')), '');
   const n = Object.keys(st.pages || {}).length, sc = scriptText(st);
-  L.push('## Screenplay pages', n ? '*' + n + ' of ' + st.movements.length + ' movements written. Fountain format.*' : '*No pages written yet.*', '');
+  L.push('## Screenplay pages', st.script != null ? '*The full script (the master copy). Fountain format.*' : n ? '*' + n + ' of ' + st.movements.length + ' movements written. Fountain format.*' : '*No pages written yet.*', ''); // script line added Dec 10, 2026
   if (sc) L.push('```fountain', sc, '```');
   return L.join('\n');
 }

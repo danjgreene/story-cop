@@ -179,7 +179,8 @@ export function scriptStage(st: Story) {
       h('button', { type: 'button', class: 'btn', title: 'Find and replace (Ctrl+F)', onclick: openFind }, 'Find & replace'),
       h('button', { type: 'button', class: 'btn' + (UI.read && UI.read.open ? ' on' : ''), title: 'Hear the script read aloud, a voice for each character', onclick: toggleRead }, '▶ Table read'),
       // Revising happens in the conversation with the Editor (Dec 8, 2026).
-      h('button', { type: 'button', class: 'btn amber', title: 'Talk it through, attach a critique, and get a plan of changes', onclick: () => focusComposer() }, 'Revise with the Editor')),
+      // Shown when the Editor is hidden; with it open, its message box is right there (Dec 10, 2026).
+      UI.edOpen ? null : h('button', { type: 'button', class: 'btn amber', title: 'Talk it through, attach a critique, and get a plan of changes', onclick: () => focusComposer() }, 'Revise with the Editor')),
     UI.tpOpen ? titlePageRow(st, 'st') : null,
     reviewPanel(st),
     h('div', { class: 'scriptwrap' },

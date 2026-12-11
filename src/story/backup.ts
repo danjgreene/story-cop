@@ -13,6 +13,8 @@ export function restoreFile(file: File) {
     let j; try { j = JSON.parse(t); } catch (e) { UI.err = 'That file isn\'t a Story COP backup.'; render(); return; }
     const list = j && j.stories ? Object.values(j.stories) as any[] : null; if (!list || !list.length) { UI.err = 'No stories found in that backup.'; render(); return; }
     list.forEach((s) => { if (!s || !s.title || !Array.isArray(s.movements)) return; if (DB.stories[s.id]) { s.id = uid(); s.title += ' (restored)'; } DB.stories[s.id] = s; });
-    saveDB(); UI.note = 'Restored ' + list.length + ' stor' + (list.length === 1 ? 'y' : 'ies') + '.'; render();
+    if (saveDB()) UI.note = 'Restored ' + list.length + ' stor' + (list.length === 1 ? 'y' : 'ies') + '.';
+    else UI.err = 'Restored ' + list.length + ' stor' + (list.length === 1 ? 'y' : 'ies') + ' for now, but this browser’s storage is full, so they won’t be kept after you close it. Delete a story you don’t need, then restore again.';
+    render();
   });
 }

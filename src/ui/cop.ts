@@ -1,7 +1,7 @@
 // The story workspace: the top bar, then the stage rail, the current stage and
 // the Editor; side sheets over it; and on a phone, tabs along the bottom.
 // (Dec 8, 2026: docs/ux-plan.md, step 1.)
-import { cur } from '../story/db';
+import { cur, saveState } from '../story/db';
 import { UI } from './state';
 import { h } from './dom';
 import { render } from './refresh';
@@ -12,6 +12,14 @@ import { sheet, openSheet } from './sheet';
 import { undo } from '../story/store';
 import { stageOf, showKeys } from './changes';
 import { loadLayout } from './layout';
+
+// Said once when storage filled up and old Undo steps were cleared (Dec 10, 2026).
+function storageNote() {
+  if (!saveState.trimmed || saveState.told) return null;
+  return h('div', { class: 'notice storage', role: 'status' },
+    h('span', { class: 'notice-t' }, saveState.ok ? 'This browser’s storage was full, so the oldest Undo steps were cleared to make room. Your stories are saved. Back up from the Library to keep a copy elsewhere.' : 'This browser’s storage is full, and recent changes couldn’t be saved. Back up this story now (the “Not saved” button at the top).'),
+    h('button', { type: 'button', class: 'link grey', 'aria-label': 'Dismiss', onclick: () => { saveState.told = true; render(); } }, '×'));
+}
 
 // The notice after each change: what happened, Undo, and See it. (Dec 8, 2026)
 function notice() {
@@ -41,6 +49,6 @@ export function cop() {
     topBar(st),
     h('div', { class: 'wsbody' }, rail(st), stageMain(st), editorPane(st)),
     sheet(st),
-    notice(),
+    storageNote() || notice(),
     phoneTabs(st.open.length));
 }

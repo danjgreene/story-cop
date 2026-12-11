@@ -200,7 +200,7 @@ ol.ps li.now::before{content:"● "}
 .scripttools{gap:10px;align-items:center}
 .goto select{min-height:34px}
 .titlepage{gap:8px;align-items:center}
-.paper.scriptpaper{white-space:normal;width:85ch;max-width:none;padding:4em 10ch 6em 15ch;box-sizing:border-box}
+.paper.scriptpaper{white-space:normal;width:85ch;max-width:none;padding:4em 10ch 6em 15ch;box-sizing:border-box;overflow-x:clip} /* clip: the page-break line ran past the page and made Fit scroll sideways (Dec 10, 2026) */
 .scriptpaper .cm-editor{background:transparent;color:#1A1A1A;font:inherit}
 .scriptpaper .cm-editor.cm-focused{outline:none}
 .scriptpaper .cm-scroller{font-family:'Courier Prime',Courier,monospace;line-height:1.5;overflow:visible}
@@ -224,7 +224,7 @@ ol.ps li.now::before{content:"● "}
 @media (max-width:1199px){.scriptwrap{flex-direction:column}.scriptnav{position:static;width:100%;max-height:220px}}
 /* The script page scales to fit the space (85 Courier characters ≈ 51em wide). */
 .scriptmain .paperwrap{container-type:inline-size;width:100%}
-.paper.scriptpaper{font-size:min(14px,calc(100cqw / 51.5))}
+.paper.scriptpaper{font-size:min(14px,calc(100cqw / 53))} /* 53, not 51.5: at Fit the page was a little wider than its column (Dec 10, 2026) */
 @media (max-width:767px){
   .paper.scriptpaper{width:auto;font-size:13px;padding:1.5em 1em 3em}
   .scriptpaper .sc-char{padding-left:12ch}
@@ -477,3 +477,13 @@ body.dragging *{pointer-events:none}
 .sc-conflicts{padding:10px 14px;border:1px solid #5A4520;background:#1E1810;border-radius:10px;display:flex;flex-direction:column;gap:6px}
 .sc-conflicts ul{margin:0;padding-left:18px}
 .chgdot.drift{background:#7FB2E5}
+.tb-unsaved{color:#F0A35A;font-weight:600}
+.notice.storage{border-color:#5A4520;background:#1E1810}
+/* Phones (Dec 10, 2026): the reference bar keeps one line, and on the Script
+   stage the scene list is shorter and the bottom bar hides (Export is in ⋯),
+   so the script itself shows on the first screen. */
+@media (max-width:767px){
+  .stagefoot .next .small.muted{display:none}
+  .scriptmode .scriptnav{max-height:132px}
+  .stagescroll.scriptmode + .stagefoot{display:none}
+}
